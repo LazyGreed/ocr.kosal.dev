@@ -7,38 +7,36 @@ Private, client-side Khmer and English OCR web workbench powered by DBNet line d
 - **Full-Page & Cropped-Line Modes**: DBNet line detection + `FTC V6` recognition in Full Page mode, or direct `FTC V6` line recognition in Cropped Line mode (including overlong > 4096 px tiling and dark-background inversion).
 - **Khmer Unicode Normalization**: Ports `khnormal` character reordering and cleans stray zero-width joiner artifacts.
 - **Broad Local Format Support**: `PNG`, `JPEG`, `WebP`, `BMP`, `GIF` (with explicit multi-frame switcher), `AVIF`, `TIFF` (multi-page switcher), `SVG` (DOM-sanitized), `HEIC`/`HEIF` (self-hosted `libheif` WASM), and `PDF` (local `pdfjs-dist` rendering, multi-page batch/range selection, and in-memory password unlock).
-- **Interactive Review & Export**: Synchronized polygon overlay, corner vertex dragging + single-line re-recognition, custom line box drawing, line reordering, 100-step Undo/Redo, clipboard copy, and UTF-8 `.txt` / schema v1.0.0 `.ocr.json` export.
+- **Interactive Review & Export**: Live camera capture, detector presets (`FTC Standard`, `Khmer Coeng Safe`, `High-Res Small Print`, `Tight Line Split`), synchronized overlay with straight-line height/width box resizing, box moving, custom line drawing, single-line re-recognition, line reordering, 100-step Undo/Redo, clipboard copy, and UTF-8 `.txt` / schema v1.0.0 `.ocr.json` export.
 - **Offline Ready**: Explicit Cache Storage provisioning (`Download for Offline Use`) with Service Worker serving and SHA-256 verification of all model artifacts against `public/models/manifest.json`.
 - **Zero Egress & Strict Isolation**: Self-hosted fonts and runtimes, `COOP`/`COEP`/`CORP` cross-origin isolation, strict CSP, and automatic WebGPU-to-WASM FP32 fallback.
 
-## Licensing Gate Notice
-
-- Application code (`ocr.kosal.dev` and `fintech-ocr` inference ports), `detector.onnx` (`kiri-ocr`), and `rec_v6.onnx` (`FTC V6`, trained on open fonts and public data without citation requirement) are distributed under **Apache-2.0**.
-- Raw upstream checkpoints (`*.safetensors`, `*.pt`, `*.pth`, `*.ckpt`) stay excluded from git and deployment via `.gitignore` and `scripts/check-no-restricted-weights.mjs`.
-- `public/models/rec_v6.onnx` is bundled in the repository for out-of-the-box browser inference, while optional local `.onnx` side-loading remains available in-browser for custom recognizer weights.
-
 ## Local Setup
 
-Prerequisites: Node.js 22+, `pnpm`, and (for local model export) the upstream `fintech-ocr` repository and Python environment.
+Prerequisites: Node.js 22+ and `pnpm`. `public/models/rec_v6.onnx` and `public/models/detector.onnx` (along with self-hosted fonts and runtime assets) are already bundled in the repository, so `pnpm install && pnpm dev` works out of the box.
 
 ```bash
 # 1. Install JS dependencies
 pnpm install
 
-# 2. Provision self-hosted fonts and ORT / PDF.js / HEIC runtimes into public/
+# 2. Run development server
+pnpm dev
+```
+
+Optional asset refresh and model re-export:
+
+```bash
+# Refresh self-hosted fonts and ORT / PDF.js / HEIC runtimes into public/
 node scripts/provision-assets.mjs
 
-# 3. Export local FTC V6 ONNX weights and manifest (requires local checkpoint)
+# Re-export FTC V6 ONNX weights and manifest (only needed if exporting from upstream fintech-ocr)
 python3 scripts/export-models/export_models.py
-
-# 4. Run development server
-pnpm dev
 ```
 
 ## Verification Commands
 
 ```bash
-# Licensing gate check (must pass before any commit/deploy)
+# Verify no raw training checkpoints (*.safetensors, *.pt, *.pth, *.ckpt) are tracked
 node scripts/check-no-restricted-weights.mjs
 
 # TypeScript typecheck
@@ -65,3 +63,7 @@ node scripts/benchmark.mjs
 - [Deployment (Vercel / Cloudflare Pages)](docs/DEPLOYMENT.md)
 - [Third-Party Notices](THIRD_PARTY_NOTICES.md)
 - [License (Apache-2.0)](LICENSE)
+
+## Licensing
+
+Application code, `detector.onnx`, and `rec_v6.onnx` are distributed under Apache-2.0; see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full license terms and third-party attributions.

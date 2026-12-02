@@ -2,11 +2,11 @@
 
 `ocr.kosal.dev` is a static single-page application built with Vite. Vercel (`vercel.json`) is the primary deployment target; Cloudflare Pages (`public/_headers`, `public/_redirects`) is also documented below with its static asset size constraints.
 
-## 1. Licensing Gate Pre-Deploy Checklist
+## 1. Pre-Deploy Checklist
 
 Before publishing or deploying to a public hosting environment, verify every item below:
 
-- [x] **Recognizer weights (`rec_v6.onnx`) clearance**: Cleared by the model author for redistribution under `Apache-2.0` (trained on open fonts and public data without citation requirement) and bundled in `public/models/rec_v6.onnx`.
+- [x] **Apache-2.0 weights and attribution**: `detector.onnx` and `rec_v6.onnx` are distributed under `Apache-2.0` and bundled in `public/models/`. Keep `LICENSE` and `THIRD_PARTY_NOTICES.md` intact.
 - [ ] **No raw training checkpoints in build output**: Confirm `*.safetensors`, `*.pt`, `*.pth`, and `*.ckpt` files are **NOT** tracked in git or included in `dist/` (enforced by `.gitignore` and `node scripts/check-no-restricted-weights.mjs`).
 - [ ] **Optional custom `.onnx` side-loading verified**: The UI keeps the optional local `.onnx` override capability as a power-user feature (and falls back cleanly to local `.onnx` side-loading if a custom deployment omits `/models/rec_v6.onnx` with HTTP 404).
 - [ ] **LGPL-3.0 compliance for `libheif-js`**: Confirm `dist/runtime/heic/LICENSE` and `THIRD_PARTY_NOTICES.md` remain bundled alongside `dist/runtime/heic/libheif.wasm` and `libheif-bundle.mjs`.
