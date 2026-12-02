@@ -62,6 +62,6 @@ node scripts/benchmark.mjs
 - [Architecture](docs/ARCHITECTURE.md)
 - [Privacy & Security](docs/PRIVACY.md)
 - [Benchmarks](docs/BENCHMARKS.md)
-- [Cloudflare Pages Deployment](docs/DEPLOYMENT.md)
+- [Deployment (Vercel / Cloudflare Pages)](docs/DEPLOYMENT.md)
 - [Third-Party Notices](THIRD_PARTY_NOTICES.md)
 - [License (Apache-2.0)](LICENSE)

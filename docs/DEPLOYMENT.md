@@ -1,10 +1,10 @@
-# Deployment Guide (Cloudflare Pages)
+# Deployment Guide
 
-`ocr.kosal.dev` is a static single-page application built with Vite and deployed to Cloudflare Pages with custom headers (`public/_headers`) and SPA fallback routing (`public/_redirects`).
+`ocr.kosal.dev` is a static single-page application built with Vite. Vercel (`vercel.json`) is the primary deployment target; Cloudflare Pages (`public/_headers`, `public/_redirects`) is also documented below with its static asset size constraints.
 
 ## 1. Licensing Gate Pre-Deploy Checklist
 
-Before publishing or deploying to a public Cloudflare Pages environment, verify every item below:
+Before publishing or deploying to a public hosting environment, verify every item below:
 
 - [ ] **Recognizer weights (`rec_v6.onnx`) clearance**: `rec_v6.onnx` is currently excluded from git via `.gitignore` and enforced by `node scripts/check-no-restricted-weights.mjs` because training font and text-corpus redistribution rights have not yet been cleared.
 - [ ] **No restricted weights in build output**: Confirm `dist/models/rec_v6.onnx` and any `*.safetensors` / `*.pt` / `*.pth` / `*.ckpt` files are **NOT** included in a public deployment unless redistribution rights are explicitly cleared and documented in `THIRD_PARTY_NOTICES.md`.
@@ -12,21 +12,27 @@ Before publishing or deploying to a public Cloudflare Pages environment, verify 
 - [ ] **LGPL-3.0 compliance for `libheif-js`**: Confirm `dist/runtime/heic/LICENSE` and `THIRD_PARTY_NOTICES.md` remain bundled alongside `dist/runtime/heic/libheif.wasm` and `libheif-bundle.mjs`.
 - [ ] **Clean CI & weight check**: `node scripts/check-no-restricted-weights.mjs`, `pnpm lint`, `pnpm build`, and unit tests pass on the commit being deployed.
 
-## 2. Cloudflare Pages Build Settings
+## 2. Vercel Deployment (Primary)
 
+Vercel configuration is defined in [`vercel.json`](../vercel.json):
+
+- **Framework preset**: `vite`
 - **Production branch**: `main`
-- **Build command**:
-  ```bash
-  pnpm install --frozen-lockfile && pnpm build
-  ```
-- **Build output directory**: `dist`
+- **Install command**: `pnpm install --frozen-lockfile`
+- **Build command**: `pnpm build`
+- **Output directory**: `dist`
 - **Custom domain**: `ocr.kosal.dev`
 
-Note: `public/fonts/`, `public/runtime/`, and `public/models/detector.onnx`, `vocab_v3.json`, `rec_v6_meta.json`, and `manifest.json` are committed or provisioned deterministically via `node scripts/provision-assets.mjs`. Because `public/models/rec_v6.onnx` is gitignored, Cloudflare Pages builds from git will deploy without `rec_v6.onnx` until weights are cleared for public distribution.
+Note: `public/fonts/`, `public/runtime/`, and `public/models/detector.onnx`, `vocab_v3.json`, `rec_v6_meta.json`, and `manifest.json` are committed or provisioned deterministically via `node scripts/provision-assets.mjs`. Because `public/models/rec_v6.onnx` is gitignored, Vercel builds from git will deploy without `rec_v6.onnx` until weights are cleared for public distribution.
 
-## 3. Verifying Security Headers (`public/_headers`)
+### Headers and 404 Preservation
 
-Cloudflare Pages applies `public/_headers` to `dist/_headers` automatically. After deployment, verify headers on `https://ocr.kosal.dev/`:
+- `vercel.json` mirrors `public/_headers` with cross-origin isolation (`COOP`, `COEP`, `CORP`), strict `Content-Security-Policy`, security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`), and `Cache-Control` rules for `/fonts/(.*)`, `/runtime/(.*)`, and `/models/(.*)`.
+- `vercel.json` intentionally omits any catch-all `/(.*) -> /index.html` rewrite so missing `/models/rec_v6.onnx` returns a genuine HTTP 404 (triggering `MODEL_NOT_FOUND` and in-browser `.onnx` side-loading instead of serving HTML).
+
+## 3. Verifying Security Headers and 404 Behavior
+
+After deployment, verify headers on `https://ocr.kosal.dev/`:
 
 ```bash
 curl -sI https://ocr.kosal.dev/ | grep -iE 'cross-origin|content-security-policy|x-content-type|x-frame-options'
@@ -40,14 +46,16 @@ Expected headers:
 - `Cache-Control: public, max-age=31536000, immutable` on `/fonts/*` and `/runtime/*`
 - `Cache-Control: public, max-age=86400, must-revalidate` on `/models/*`
 
-## 4. Cloudflare Pages 25 MiB Static Asset Limit
+When `rec_v6.onnx` is omitted from public hosting, verify it returns HTTP 404 rather than HTML:
 
-Cloudflare Pages enforces a 25 MiB per-file limit on static assets in `dist`:
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://ocr.kosal.dev/models/rec_v6.onnx
+```
 
-- `public/runtime/ort/ort-wasm-simd-threaded.wasm` is 15 MiB and fits within Cloudflare Pages' 25 MiB per-file limit directly.
-- `public/runtime/ort/ort-wasm-simd-threaded.jsep.wasm` (29 MiB) and `public/runtime/ort/ort-wasm-simd-threaded.asyncify.wasm` (28 MiB) exceed Cloudflare Pages' 25 MiB per-file limit and cannot be uploaded directly as static Pages assets.
+## 4. Cloudflare Pages (Alternative)
 
-For public Cloudflare Pages deployment, use one of two approaches:
+Cloudflare Pages uses `public/_headers` (copied to `dist/_headers`) for security/cache headers and `public/_redirects` (copied to `dist/_redirects`) to keep static 404 responses on missing `.onnx` / `.wasm` assets:
 
-1. **WASM-only runtime**: Switch to a WASM-only `onnxruntime-web/wasm` build and omit the JSEP and Asyncify binaries from `dist/runtime/ort/`.
-2. **Same-origin R2 + Worker routing**: Serve the larger `.wasm` binaries from Cloudflare R2 via a same-origin Cloudflare Worker route under `ocr.kosal.dev/runtime/ort/` or `assets/`, keeping COEP/CORP headers intact.
+- **Build command**: `pnpm install --frozen-lockfile && pnpm build`
+- **Build output directory**: `dist`
+- **25 MiB static asset limit**: Cloudflare Pages enforces a 25 MiB per-file limit on static assets in `dist`. `public/runtime/ort/ort-wasm-simd-threaded.wasm` (15 MiB) fits directly, whereas `public/runtime/ort/ort-wasm-simd-threaded.jsep.wasm` (29 MiB) and `public/runtime/ort/ort-wasm-simd-threaded.asyncify.wasm` (28 MiB) exceed 25 MiB and cannot be uploaded directly as static Pages assets. Workarounds are either (1) switching to a WASM-only `onnxruntime-web/wasm` build that omits the JSEP and Asyncify binaries from `dist/runtime/ort/`, or (2) serving the larger `.wasm` binaries from Cloudflare R2 via a same-origin Cloudflare Worker route under `ocr.kosal.dev/runtime/ort/` or `assets/` with COEP/CORP headers intact.
