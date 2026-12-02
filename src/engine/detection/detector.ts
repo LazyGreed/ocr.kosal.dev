@@ -5,9 +5,11 @@ import {
   postprocessDbNetProbMap,
   type ContourExtractionOptions,
 } from "./contours";
-import { sortLinesReadingOrder } from "./order";
+import { mergeOrphanMarkLines, sortLinesReadingOrder } from "./order";
 
 export interface DetectorRunOptions extends ContourExtractionOptions {
+  maxSide?: number;
+  mergeOrphanMarks?: boolean;
   inputName?: string;
   outputName?: string;
 }
@@ -25,7 +27,7 @@ export async function detectLines(
 ): Promise<DetectedLine[]> {
   if (width <= 0 || height <= 0) return [];
 
-  const tensorSpec = buildDetectorTensor(rgba, width, height);
+  const tensorSpec = buildDetectorTensor(rgba, width, height, options.maxSide);
   const inputName = options.inputName ?? session.inputNames[0] ?? "x";
   const outputName = options.outputName ?? session.outputNames[0] ?? "sigmoid_0.tmp_0";
 
@@ -64,8 +66,10 @@ export async function detectLines(
       }
     );
 
-    const sorted = sortLinesReadingOrder(detected);
-    return sorted.map((line, index) => ({
+    const ordered = options.mergeOrphanMarks
+      ? mergeOrphanMarkLines(detected)
+      : sortLinesReadingOrder(detected);
+    return ordered.map((line, index) => ({
       ...line,
       id: `line-${index}`,
     }));

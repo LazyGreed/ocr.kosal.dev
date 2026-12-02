@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { sortBoxesReadingOrder } from "../../../src/engine/detection/order";
+import {
+  mergeOrphanMarkLines,
+  sortBoxesReadingOrder,
+} from "../../../src/engine/detection/order";
 import {
   bboxToQuad,
   clampQuad,
@@ -11,7 +14,7 @@ import {
   scaleQuad,
   transformQuad,
 } from "../../../src/engine/preprocessing/rectify";
-import type { BBox, Quad } from "../../../src/engine/types";
+import type { BBox, DetectedLine, Quad } from "../../../src/engine/types";
 
 describe("sortBoxesReadingOrder", () => {
   it("handles empty input and sorts multi-line boxes top-to-bottom, left-to-right", () => {
@@ -43,6 +46,69 @@ describe("sortBoxesReadingOrder", () => {
     const sorted = sortBoxesReadingOrder(boxes);
     expect(sorted[0].x).toBe(100);
     expect(sorted[1].x).toBe(10);
+  });
+});
+
+function makeDetectedLine(
+  id: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  score = 0.9
+): DetectedLine {
+  const bbox: BBox = { x, y, w, h };
+  return { id, bbox, quad: bboxToQuad(bbox), score };
+}
+
+describe("mergeOrphanMarkLines", () => {
+  it("merges detached Khmer coeng orphan in page-mixed into its parent line", () => {
+    const lines: DetectedLine[] = [
+      makeDetectedLine("line-0", 65, 37, 325, 45, 0.88),
+      makeDetectedLine("line-1", 331, 70, 17, 19, 0.94),
+      makeDetectedLine("line-2", 64, 136, 526, 39, 0.91),
+      makeDetectedLine("line-3", 65, 229, 514, 42, 0.92),
+      makeDetectedLine("line-4", 65, 305, 341, 59, 0.89),
+    ];
+
+    const merged = mergeOrphanMarkLines(lines);
+    expect(merged).toHaveLength(4);
+    expect(merged[0].bbox).toEqual({ x: 65, y: 37, w: 325, h: 52 });
+    expect(merged[0].quad).toEqual(bboxToQuad({ x: 65, y: 37, w: 325, h: 52 }));
+    expect(merged[0].score).toBe(0.94);
+    expect(merged.slice(1).map((l) => l.bbox)).toEqual([
+      { x: 64, y: 136, w: 526, h: 39 },
+      { x: 65, y: 229, w: 514, h: 42 },
+      { x: 65, y: 305, w: 341, h: 59 },
+    ]);
+  });
+
+  it("leaves normal multi-line boxes at khmer-page scale untouched", () => {
+    const khmerPageLines: DetectedLine[] = [
+      makeDetectedLine("line-0", 76, 66, 298, 60, 0.95),
+      makeDetectedLine("line-1", 78, 182, 564, 46, 0.92),
+      makeDetectedLine("line-2", 78, 245, 595, 49, 0.93),
+      makeDetectedLine("line-3", 78, 311, 499, 45, 0.91),
+      makeDetectedLine("line-4", 78, 373, 612, 49, 0.94),
+      makeDetectedLine("line-5", 81, 439, 532, 45, 0.9),
+    ];
+
+    const result = mergeOrphanMarkLines(khmerPageLines);
+    expect(result).toHaveLength(khmerPageLines.length);
+    expect(result.map((l) => l.bbox)).toEqual(khmerPageLines.map((l) => l.bbox));
+  });
+
+  it("keeps isolated small boxes unmerged when outside parent proximity thresholds", () => {
+    const lines: DetectedLine[] = [
+      makeDetectedLine("line-0", 60, 40, 300, 44, 0.9),
+      makeDetectedLine("line-1", 60, 120, 300, 44, 0.9),
+      makeDetectedLine("line-2", 60, 200, 300, 44, 0.9),
+      makeDetectedLine("line-3", 450, 320, 18, 18, 0.85),
+    ];
+
+    const result = mergeOrphanMarkLines(lines);
+    expect(result).toHaveLength(4);
+    expect(result[3].bbox).toEqual({ x: 450, y: 320, w: 18, h: 18 });
   });
 });
 

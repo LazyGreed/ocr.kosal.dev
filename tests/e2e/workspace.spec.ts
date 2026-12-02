@@ -82,14 +82,26 @@ test.describe("Interactive OCR Workspace, Editing, Undo/Redo, Export & Cancel", 
     );
     await expect(lineListItems.nth(2)).toHaveClass(/border-cobalt/);
 
-    // Click line 1 in results list -> polygon 0 selected
+    // Click line 1 in results list -> polygon 0 selected with 8 straight-line handles
     await lineListItems.nth(0).click();
     await expect(polygons.nth(0)).toHaveAttribute("stroke", "#485BFF");
-    const handles = svg.locator("rect");
-    await expect(handles).toHaveCount(4);
+    const handles = svg.locator("rect[data-handle]");
+    await expect(handles).toHaveCount(8);
 
-    // 5. Polygon vertex drag + Re-recognize line 1
-    const handleBox = await handles.nth(1).boundingBox();
+    // 5. Straight-line bottom edge resize ([data-handle="s"]) + Re-recognize line 1
+    const parsePolygonPoints = async () => {
+      const attr = await polygons.nth(0).getAttribute("points");
+      if (!attr) throw new Error("Missing polygon points");
+      return attr.trim().split(/\s+/).map((pair) => {
+        const [x, y] = pair.split(",").map(Number);
+        return { x, y };
+      });
+    };
+    const beforePts = await parsePolygonPoints();
+    const beforeHeight = Math.abs(beforePts[3].y - beforePts[0].y);
+
+    const southHandle = svg.locator('rect[data-handle="s"]');
+    const handleBox = await southHandle.boundingBox();
     expect(handleBox).not.toBeNull();
     if (handleBox) {
       await page.mouse.move(
@@ -99,11 +111,21 @@ test.describe("Interactive OCR Workspace, Editing, Undo/Redo, Export & Cancel", 
       await page.mouse.down();
       await page.mouse.move(
         handleBox.x + handleBox.width / 2 + 12,
-        handleBox.y + handleBox.height / 2 + 4,
+        handleBox.y + handleBox.height / 2 + 14,
         { steps: 4 }
       );
       await page.mouse.up();
     }
+
+    const afterPts = await parsePolygonPoints();
+    const [p0, p1, p2, p3] = afterPts;
+    expect(p0.y).toBe(p1.y);
+    expect(p2.y).toBe(p3.y);
+    expect(p0.x).toBe(p3.x);
+    expect(p1.x).toBe(p2.x);
+    const afterHeight = Math.abs(p3.y - p0.y);
+    expect(afterHeight).toBeGreaterThan(beforeHeight);
+
     await page
       .locator('button[aria-label="Re-recognize line 1"]:visible')
       .first()
@@ -287,5 +309,24 @@ test.describe("Interactive OCR Workspace, Editing, Undo/Redo, Export & Cancel", 
     const retainedCount = (await getVisibleRecognizedLines(page)).length;
     expect(retainedCount).toBeGreaterThanOrEqual(2);
     expect(retainedCount).toBeLessThan(32);
+  });
+
+  test("Take Photo opens Camera Capture modal dialog and closes cleanly on Escape", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Take Photo" }).click();
+
+    const dialog = page.locator("dialog[open]");
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole("heading", { name: "Camera Capture" })
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "Use File Picker" })
+    ).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
   });
 });

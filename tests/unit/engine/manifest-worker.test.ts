@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DETECTOR_PRESETS } from "../../../src/engine";
 import { OcrCancelledError } from "../../../src/engine/recognition/recognizer";
 import {
   computeSha256Hex,
@@ -122,6 +123,7 @@ class MockWorker {
   private listeners = new Map<string, Set<(ev: Event) => void>>();
   public terminated = false;
   public lastCancelledJobId: string | null = null;
+  public lastRunRequest: Extract<WorkerRequest, { type: "run" }> | null = null;
 
   addEventListener(type: string, cb: (ev: Event) => void): void {
     let set = this.listeners.get(type);
@@ -165,6 +167,7 @@ class MockWorker {
           },
         });
       } else if (req.type === "run") {
+        this.lastRunRequest = req;
         this.emit({
           type: "progress",
           requestId: req.requestId,
@@ -219,12 +222,17 @@ describe("OcrClient worker wrapper", () => {
 
     const progressStages: string[] = [];
     const rgba = new Uint8ClampedArray(16 * 16 * 4).fill(255);
+    const khmerPreset = DETECTOR_PRESETS.find((p) => p.id === "khmer-coeng-safe");
+    expect(khmerPreset).toBeDefined();
+
     const res = await client.runOcr(rgba, 16, 16, {
       mode: "line-only",
+      detectorOptions: khmerPreset?.options,
       onProgress: (ev) => progressStages.push(ev.stage),
     });
     expect(res.text).toBe("OK");
     expect(progressStages).toEqual(["recognizing"]);
+    expect(mockWorker.lastRunRequest?.detectorOptions).toEqual(khmerPreset?.options);
 
     const controller = new AbortController();
     const pending = client.runOcr(rgba, 16, 16, { signal: controller.signal });

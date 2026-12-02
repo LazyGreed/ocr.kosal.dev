@@ -1,5 +1,6 @@
 import type {
   BBox,
+  DetectorPresetId,
   EngineStatus,
   ExecutionProvider,
   OcrMode,
@@ -95,6 +96,7 @@ export interface WorkspaceState {
   activePageIndex: number;
   selectedLineId: string | null;
   mode: OcrMode;
+  detectorPreset: DetectorPresetId;
   executionProvider: ExecutionProvider;
   engineStatus: EngineStatus;
   customRecMissing: boolean;

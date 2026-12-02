@@ -175,7 +175,7 @@ export function OfflineDialog({
                   {status.missingAssets.length === 0 ? (
                     <p className="mt-1 text-xs text-graphite">None</p>
                   ) : (
-                    <ul className="mt-1 max-h-36 overflow-y-auto font-mono text-[11px] text-warning">
+                    <ul className="mt-1 max-h-36 overflow-y-auto font-mono text-xs text-warning">
                       {status.missingAssets.map((url) => (
                         <li key={url} className="truncate py-0.5">
                           {url}
@@ -191,7 +191,7 @@ export function OfflineDialog({
                   {status.cachedAssets.length === 0 ? (
                     <p className="mt-1 text-xs text-graphite">None</p>
                   ) : (
-                    <ul className="mt-1 max-h-36 overflow-y-auto font-mono text-[11px] text-graphite">
+                    <ul className="mt-1 max-h-36 overflow-y-auto font-mono text-xs text-graphite">
                       {status.cachedAssets.map((url) => (
                         <li key={url} className="truncate py-0.5">
                           {url}

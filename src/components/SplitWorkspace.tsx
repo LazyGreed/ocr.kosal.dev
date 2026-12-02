@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from "react";
+import { motion, useReducedMotion } from "motion/react";
 
 export interface SplitWorkspaceProps {
   sourcePane: ReactNode;
@@ -6,7 +7,10 @@ export interface SplitWorkspaceProps {
   mobileStickyBar: ReactNode;
   activeMobileTab?: "source" | "results";
   onMobileTabChange?: (tab: "source" | "results") => void;
+  lineCount?: number;
 }
+
+const TAB_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 export function SplitWorkspace({
   sourcePane,
@@ -14,10 +18,12 @@ export function SplitWorkspace({
   mobileStickyBar,
   activeMobileTab: controlledTab,
   onMobileTabChange,
+  lineCount = 0,
 }: SplitWorkspaceProps) {
   const [internalTab, setInternalTab] = useState<"source" | "results">("source");
   const activeTab = controlledTab ?? internalTab;
   const setActiveTab = onMobileTabChange ?? setInternalTab;
+  const shouldReduceMotion = useReducedMotion();
 
   const [splitPercent, setSplitPercent] = useState(52);
   const desktopContainerRef = useRef<HTMLDivElement | null>(null);
@@ -61,13 +67,24 @@ export function SplitWorkspace({
                 setActiveTab("results");
               }
             }}
-            className={`min-h-11 px-3 py-2 text-xs font-semibold uppercase tracking-wider ${
+            className={`relative min-h-11 px-3 py-2 text-xs font-semibold uppercase tracking-wider ${
               activeTab === "source"
-                ? "border-b-2 border-cobalt bg-paper text-ink"
+                ? "bg-paper text-ink"
                 : "text-graphite"
             }`}
           >
-            Source
+            <span>Source</span>
+            {activeTab === "source" ? (
+              <motion.span
+                layoutId="mobile-tab-indicator"
+                transition={{
+                  duration: shouldReduceMotion ? 0.01 : 0.18,
+                  ease: TAB_EASE,
+                }}
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 h-0.5 bg-cobalt"
+              />
+            ) : null}
           </button>
           <button
             id={resultsTabId}
@@ -82,13 +99,26 @@ export function SplitWorkspace({
                 setActiveTab("source");
               }
             }}
-            className={`min-h-11 border-l border-rules px-3 py-2 text-xs font-semibold uppercase tracking-wider ${
+            className={`relative min-h-11 border-l border-rules px-3 py-2 text-xs font-semibold uppercase tracking-wider ${
               activeTab === "results"
-                ? "border-b-2 border-cobalt bg-paper text-ink"
+                ? "bg-paper text-ink"
                 : "text-graphite"
             }`}
           >
-            Recognized Text
+            <span>
+              Recognized Text{lineCount > 0 ? ` (${lineCount})` : ""}
+            </span>
+            {activeTab === "results" ? (
+              <motion.span
+                layoutId="mobile-tab-indicator"
+                transition={{
+                  duration: shouldReduceMotion ? 0.01 : 0.18,
+                  ease: TAB_EASE,
+                }}
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 h-0.5 bg-cobalt"
+              />
+            ) : null}
           </button>
         </div>
 

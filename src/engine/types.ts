@@ -19,6 +19,83 @@ export interface BBox {
 
 export type OcrMode = "document" | "line-only";
 
+export type DetectorPresetId =
+  | "ftc-standard"
+  | "khmer-coeng-safe"
+  | "high-res-dense"
+  | "tight-split";
+
+export interface DetectorOptions {
+  maxSide?: number;
+  thresh?: number;
+  boxThresh?: number;
+  minSize?: number;
+  unclipRatio?: number;
+  mergeOrphanMarks?: boolean;
+}
+
+export interface DetectorPreset {
+  id: DetectorPresetId;
+  label: string;
+  description: string;
+  options: Required<DetectorOptions>;
+}
+
+export const DETECTOR_PRESETS: readonly DetectorPreset[] = [
+  {
+    id: "ftc-standard",
+    label: "FTC Standard",
+    description: "Exact native parity (960px, unclip 3.0)",
+    options: {
+      maxSide: 960,
+      thresh: 0.3,
+      boxThresh: 0.5,
+      minSize: 3,
+      unclipRatio: 3.0,
+      mergeOrphanMarks: false,
+    },
+  },
+  {
+    id: "khmer-coeng-safe",
+    label: "Khmer Coeng Safe",
+    description: "Merges detached Khmer subscripts into parent lines",
+    options: {
+      maxSide: 960,
+      thresh: 0.3,
+      boxThresh: 0.5,
+      minSize: 3,
+      unclipRatio: 3.0,
+      mergeOrphanMarks: true,
+    },
+  },
+  {
+    id: "high-res-dense",
+    label: "High-Res Small Print",
+    description: "1280px cap + higher sensitivity for faint or dense text",
+    options: {
+      maxSide: 1280,
+      thresh: 0.25,
+      boxThresh: 0.45,
+      minSize: 3,
+      unclipRatio: 2.8,
+      mergeOrphanMarks: true,
+    },
+  },
+  {
+    id: "tight-split",
+    label: "Tight Line Split",
+    description: "2.6 unclip for closely spaced vertical lines",
+    options: {
+      maxSide: 960,
+      thresh: 0.32,
+      boxThresh: 0.52,
+      minSize: 3,
+      unclipRatio: 2.6,
+      mergeOrphanMarks: false,
+    },
+  },
+] as const;
+
 export type ExecutionProvider = "wasm" | "webgpu";
 
 export type OcrProgressStage =

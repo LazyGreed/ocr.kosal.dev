@@ -1,4 +1,5 @@
 import type {
+  DetectorOptions,
   EngineStatus,
   OcrMode,
   OcrPageResult,
@@ -13,6 +14,7 @@ import type { WorkerInitOptions, WorkerRequest, WorkerResponse } from "./protoco
 export interface RunOcrOptions {
   mode?: OcrMode;
   customQuads?: Quad[];
+  detectorOptions?: DetectorOptions;
   onProgress?: (event: OcrProgressEvent) => void;
   signal?: AbortSignal;
 }
@@ -188,6 +190,7 @@ export class OcrClient {
           height,
           mode: options.mode ?? "document",
           customQuads: options.customQuads,
+          detectorOptions: options.detectorOptions,
         },
         [rgbaBuffer],
         options.onProgress,

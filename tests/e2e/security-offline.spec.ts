@@ -115,8 +115,10 @@ test.describe("Network Isolation, Offline Operation, WASM Fallback & Cleanup", (
     });
 
     await page.goto("/");
-    const select = page.locator("header select:visible").first();
-    await select.selectOption("webgpu");
+    await page
+      .getByRole("button", { name: "Runtime execution provider" })
+      .click();
+    await page.getByRole("option", { name: "WebGPU" }).click();
 
     await page.getByRole("radio", { name: "Cropped Line" }).click();
     await uploadEmptyWorkspaceFile(
@@ -144,8 +146,10 @@ test.describe("Network Isolation, Offline Operation, WASM Fallback & Cleanup", (
     });
 
     await page.goto("/");
-    const select = page.locator("header select:visible").first();
-    await select.selectOption("webgpu");
+    await page
+      .getByRole("button", { name: "Runtime execution provider" })
+      .click();
+    await page.getByRole("option", { name: "WebGPU" }).click();
 
     await page.getByRole("radio", { name: "Cropped Line" }).click();
     await uploadEmptyWorkspaceFile(

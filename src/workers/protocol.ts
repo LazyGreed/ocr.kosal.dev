@@ -1,4 +1,5 @@
 import type {
+  DetectorOptions,
   EngineStatus,
   ExecutionProvider,
   OcrMode,
@@ -17,22 +18,25 @@ export interface WorkerInitOptions {
   numThreads?: number;
 }
 
+export interface RunDocumentOcrPayload {
+  type: "run";
+  requestId: string;
+  jobId: string;
+  rgbaBuffer: ArrayBuffer;
+  width: number;
+  height: number;
+  mode: OcrMode;
+  customQuads?: Quad[];
+  detectorOptions?: DetectorOptions;
+}
+
 export type WorkerRequest =
   | {
       type: "init";
       requestId: string;
       options?: WorkerInitOptions;
     }
-  | {
-      type: "run";
-      requestId: string;
-      jobId: string;
-      rgbaBuffer: ArrayBuffer;
-      width: number;
-      height: number;
-      mode: OcrMode;
-      customQuads?: Quad[];
-    }
+  | RunDocumentOcrPayload
   | {
       type: "recognize-line";
       requestId: string;

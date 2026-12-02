@@ -1,4 +1,5 @@
 import type {
+  DetectorPresetId,
   EngineStatus,
   ExecutionProvider,
   OcrMode,
@@ -38,6 +39,7 @@ export function createInitialWorkspaceState(): WorkspaceState {
     activePageIndex: 0,
     selectedLineId: null,
     mode: "document",
+    detectorPreset: "ftc-standard",
     executionProvider: "wasm",
     engineStatus: { ...INITIAL_ENGINE_STATUS },
     customRecMissing: false,
@@ -140,6 +142,7 @@ export type WorkspaceAction =
   | { type: "SET_ACTIVE_PAGE"; pageIndex: number }
   | { type: "SELECT_LINE"; lineId: string | null }
   | { type: "SET_MODE"; mode: OcrMode }
+  | { type: "SET_DETECTOR_PRESET"; preset: DetectorPresetId }
   | { type: "SET_EXECUTION_PROVIDER"; provider: ExecutionProvider }
   | { type: "SET_ENGINE_STATUS"; status: EngineStatus }
   | { type: "SET_CUSTOM_REC_MISSING"; missing: boolean }
@@ -332,6 +335,12 @@ export function workspaceReducer(
       return {
         ...state,
         mode: action.mode,
+      };
+
+    case "SET_DETECTOR_PRESET":
+      return {
+        ...state,
+        detectorPreset: action.preset,
       };
 
     case "SET_EXECUTION_PROVIDER":
@@ -887,6 +896,7 @@ export function workspaceReducer(
       return {
         ...createInitialWorkspaceState(),
         mode: state.mode,
+        detectorPreset: state.detectorPreset,
         executionProvider: state.executionProvider,
         engineStatus: state.engineStatus,
         customRecMissing: state.customRecMissing,

@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import type { OcrPageResult, Quad, RecognizedLine } from "../../../src/engine/types";
+import {
+  DETECTOR_PRESETS,
+  type OcrPageResult,
+  type Quad,
+  type RecognizedLine,
+} from "../../../src/engine/types";
 import type { DecodedFrame, LoadedDocument } from "../../../src/formats/types";
 import {
   createInitialWorkspaceState,
@@ -270,5 +275,31 @@ describe("Workspace store & undo/redo", () => {
       HTMLCanvasElement.prototype.toBlob = origToBlob;
       vi.restoreAllMocks();
     }
+  });
+
+  it("exposes DETECTOR_PRESETS and preserves SET_DETECTOR_PRESET across CLEAR_ALL", () => {
+    expect(DETECTOR_PRESETS.map((p) => p.id)).toEqual([
+      "ftc-standard",
+      "khmer-coeng-safe",
+      "high-res-dense",
+      "tight-split",
+    ]);
+
+    let state = createInitialWorkspaceState();
+    expect(state.detectorPreset).toBe("ftc-standard");
+
+    state = workspaceReducer(state, {
+      type: "SET_DETECTOR_PRESET",
+      preset: "khmer-coeng-safe",
+    });
+    expect(state.detectorPreset).toBe("khmer-coeng-safe");
+
+    const khmerPreset = DETECTOR_PRESETS.find(
+      (p) => p.id === state.detectorPreset
+    );
+    expect(khmerPreset?.options.mergeOrphanMarks).toBe(true);
+
+    state = workspaceReducer(state, { type: "CLEAR_ALL" });
+    expect(state.detectorPreset).toBe("khmer-coeng-safe");
   });
 });

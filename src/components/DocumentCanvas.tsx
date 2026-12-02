@@ -7,6 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
+  Camera,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -47,6 +48,7 @@ export interface DocumentCanvasProps {
   onSelectDocument: (docId: string) => void;
   onRemoveDocument: (docId: string) => void;
   onAddFiles: (files: File[]) => void;
+  onOpenCamera?: () => void;
   onSelectPage: (pageIndex: number) => void;
   onOpenPageRange: () => void;
   onRotatePage: () => void;
@@ -81,6 +83,89 @@ function toOriginalPoint(
   const { rotW, rotH } = rotatedDimensions(imgW, imgH, rotation);
   const invRot = ((360 - rotation) % 360) as RotationDegrees;
   return clampPoint(rotatePoint(rotPt, rotW, rotH, invRot), imgW, imgH);
+}
+
+type BoxHandle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
+type BoxDragMode = BoxHandle | "move";
+
+interface RotRect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+const MIN_BOX_SIZE = 6;
+
+function getRotRect(rotQuad: Quad): RotRect {
+  const xs = rotQuad.map((p) => p.x);
+  const ys = rotQuad.map((p) => p.y);
+  return {
+    x0: Math.min(...xs),
+    y0: Math.min(...ys),
+    x1: Math.max(...xs),
+    y1: Math.max(...ys),
+  };
+}
+
+function computeResizedRect(
+  initial: RotRect,
+  mode: BoxDragMode,
+  dx: number,
+  dy: number,
+  rotW: number,
+  rotH: number
+): RotRect {
+  if (mode === "move") {
+    const w = initial.x1 - initial.x0;
+    const h = initial.y1 - initial.y0;
+    const x0 = Math.max(0, Math.min(Math.max(0, rotW - w), initial.x0 + dx));
+    const y0 = Math.max(0, Math.min(Math.max(0, rotH - h), initial.y0 + dy));
+    return { x0, y0, x1: x0 + w, y1: y0 + h };
+  }
+
+  let { x0, y0, x1, y1 } = initial;
+  const minW = Math.min(MIN_BOX_SIZE, rotW);
+  const minH = Math.min(MIN_BOX_SIZE, rotH);
+
+  if (mode === "w" || mode === "nw" || mode === "sw") {
+    x0 = Math.max(0, Math.min(initial.x1 - minW, initial.x0 + dx));
+  }
+  if (mode === "e" || mode === "ne" || mode === "se") {
+    x1 = Math.min(rotW, Math.max(initial.x0 + minW, initial.x1 + dx));
+  }
+  if (mode === "n" || mode === "nw" || mode === "ne") {
+    y0 = Math.max(0, Math.min(initial.y1 - minH, initial.y0 + dy));
+  }
+  if (mode === "s" || mode === "sw" || mode === "se") {
+    y1 = Math.min(rotH, Math.max(initial.y0 + minH, initial.y1 + dy));
+  }
+
+  return { x0, y0, x1, y1 };
+}
+
+function rectToOriginalQuad(
+  rect: RotRect,
+  imgW: number,
+  imgH: number,
+  rotation: RotationDegrees
+): Quad {
+  const rotCorners: Quad = [
+    { x: rect.x0, y: rect.y0 },
+    { x: rect.x1, y: rect.y0 },
+    { x: rect.x1, y: rect.y1 },
+    { x: rect.x0, y: rect.y1 },
+  ];
+  return clampQuad(
+    [
+      toOriginalPoint(rotCorners[0], imgW, imgH, rotation),
+      toOriginalPoint(rotCorners[1], imgW, imgH, rotation),
+      toOriginalPoint(rotCorners[2], imgW, imgH, rotation),
+      toOriginalPoint(rotCorners[3], imgW, imgH, rotation),
+    ],
+    imgW,
+    imgH
+  );
 }
 
 function getImageTransformStyle(
@@ -137,6 +222,7 @@ export function DocumentCanvas({
   onSelectDocument,
   onRemoveDocument,
   onAddFiles,
+  onOpenCamera,
   onSelectPage,
   onOpenPageRange,
   onRotatePage,
@@ -167,11 +253,13 @@ export function DocumentCanvas({
     scrollTop: number;
   } | null>(null);
 
-  const dragVertexRef = useRef<{
+  const dragBoxRef = useRef<{
     pointerId: number;
     lineId: string;
-    cornerIndex: number;
+    mode: BoxDragMode;
     initialQuad: Quad;
+    initialRect: RotRect;
+    startRotPt: Point;
   } | null>(null);
 
   const [drawRect, setDrawRect] = useState<{
@@ -259,15 +347,13 @@ export function DocumentCanvas({
   };
 
   const handleStagePointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
-    if (dragVertexRef.current && dragVertexRef.current.pointerId === e.pointerId) {
-      const { lineId, cornerIndex } = dragVertexRef.current;
-      const line = activePage.lines.find((l) => l.id === lineId);
-      if (!line) return;
+    if (dragBoxRef.current && dragBoxRef.current.pointerId === e.pointerId) {
+      const { lineId, mode, initialRect, startRotPt } = dragBoxRef.current;
       const rotPt = clientToRotatedImagePoint(e.clientX, e.clientY);
-      const origPt = toOriginalPoint(rotPt, imgW, imgH, rotation);
-      const nextQuad = line.quad.map((p, i) =>
-        i === cornerIndex ? origPt : { ...p }
-      ) as Quad;
+      const dx = rotPt.x - startRotPt.x;
+      const dy = rotPt.y - startRotPt.y;
+      const nextRect = computeResizedRect(initialRect, mode, dx, dy, rotW, rotH);
+      const nextQuad = rectToOriginalQuad(nextRect, imgW, imgH, rotation);
       onPreviewLineQuad(lineId, nextQuad);
       return;
     }
@@ -289,9 +375,9 @@ export function DocumentCanvas({
   };
 
   const handleStagePointerUp = (e: ReactPointerEvent<SVGSVGElement>) => {
-    if (dragVertexRef.current && dragVertexRef.current.pointerId === e.pointerId) {
-      const { lineId, initialQuad } = dragVertexRef.current;
-      dragVertexRef.current = null;
+    if (dragBoxRef.current && dragBoxRef.current.pointerId === e.pointerId) {
+      const { lineId, initialQuad } = dragBoxRef.current;
+      dragBoxRef.current = null;
       const line = activePage.lines.find((l) => l.id === lineId);
       if (line) {
         onCommitLineQuad(lineId, line.quad, initialQuad);
@@ -357,6 +443,13 @@ export function DocumentCanvas({
       ? "Frame"
       : "Page";
 
+  const selectedRect = useMemo(() => {
+    const selectedLine = activePage.lines.find((l) => l.id === selectedLineId);
+    if (!selectedLine) return null;
+    const rotQuad = rotateQuad(selectedLine.quad, imgW, imgH, rotation);
+    return getRotRect(rotQuad);
+  }, [activePage.lines, selectedLineId, imgW, imgH, rotation]);
+
   const handleRadius = Math.max(4.5, 7 / effectiveScale);
   const strokeUnit = Math.max(1, 1.75 / effectiveScale);
 
@@ -395,14 +488,27 @@ export function DocumentCanvas({
           );
         })}
 
-        <button
-          type="button"
-          onClick={() => addFileInputRef.current?.click()}
-          className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 border border-rules bg-paper px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-ink md:min-h-9"
-        >
-          <FilePlus className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Add Files</span>
-        </button>
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          {onOpenCamera ? (
+            <button
+              type="button"
+              onClick={onOpenCamera}
+              aria-label="Capture photo with camera"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border border-rules bg-paper px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-ink md:min-h-9"
+            >
+              <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Camera</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => addFileInputRef.current?.click()}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border border-rules bg-paper px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-ink md:min-h-9"
+          >
+            <FilePlus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Add Files</span>
+          </button>
+        </div>
 
         <input
           ref={addFileInputRef}
@@ -688,6 +794,26 @@ export function DocumentCanvas({
                       .map((p) => `${p.x},${p.y}`)
                       .join(" ");
                     const isSelected = line.id === selectedLineId;
+                    const rect = isSelected ? getRotRect(rotQuad) : null;
+                    const midX = rect ? (rect.x0 + rect.x1) / 2 : 0;
+                    const midY = rect ? (rect.y0 + rect.y1) / 2 : 0;
+                    const handles: Array<{
+                      key: BoxHandle;
+                      x: number;
+                      y: number;
+                      cursor: string;
+                    }> = rect
+                      ? [
+                          { key: "nw", x: rect.x0, y: rect.y0, cursor: "nwse-resize" },
+                          { key: "n", x: midX, y: rect.y0, cursor: "ns-resize" },
+                          { key: "ne", x: rect.x1, y: rect.y0, cursor: "nesw-resize" },
+                          { key: "e", x: rect.x1, y: midY, cursor: "ew-resize" },
+                          { key: "se", x: rect.x1, y: rect.y1, cursor: "nwse-resize" },
+                          { key: "s", x: midX, y: rect.y1, cursor: "ns-resize" },
+                          { key: "sw", x: rect.x0, y: rect.y1, cursor: "nesw-resize" },
+                          { key: "w", x: rect.x0, y: midY, cursor: "ew-resize" },
+                        ]
+                      : [];
                     return (
                       <g key={line.id}>
                         <polygon
@@ -701,41 +827,86 @@ export function DocumentCanvas({
                           strokeWidth={
                             isSelected ? strokeUnit * 1.6 : strokeUnit
                           }
+                          style={{
+                            cursor: drawLineMode
+                              ? "crosshair"
+                              : isSelected
+                                ? "move"
+                                : "pointer",
+                            touchAction:
+                              isSelected && !drawLineMode ? "none" : "auto",
+                          }}
                           onPointerDown={(e) => {
                             if (drawLineMode) return;
                             e.stopPropagation();
-                            onSelectLine(line.id);
+                            if (!isSelected) {
+                              onSelectLine(line.id);
+                              return;
+                            }
+                            if (!rect) return;
+                            e.preventDefault();
+                            dragBoxRef.current = {
+                              pointerId: e.pointerId,
+                              lineId: line.id,
+                              mode: "move",
+                              initialQuad: line.quad.map((p) => ({
+                                ...p,
+                              })) as Quad,
+                              initialRect: rect,
+                              startRotPt: clientToRotatedImagePoint(
+                                e.clientX,
+                                e.clientY
+                              ),
+                            };
+                            try {
+                              svgRef.current?.setPointerCapture(e.pointerId);
+                            } catch {
+                              // Ignore synthetic pointer events
+                            }
                           }}
-                          className="cursor-pointer"
                         >
                           <title>{`Line ${index + 1}`}</title>
                         </polygon>
                         {isSelected
-                          ? rotQuad.map((corner, cornerIndex) => (
+                          ? handles.map((handle) => (
                               <rect
-                                key={cornerIndex}
-                                x={corner.x - handleRadius}
-                                y={corner.y - handleRadius}
+                                key={handle.key}
+                                data-handle={handle.key}
+                                x={handle.x - handleRadius}
+                                y={handle.y - handleRadius}
                                 width={handleRadius * 2}
                                 height={handleRadius * 2}
                                 fill="#F7F7F2"
                                 stroke="#485BFF"
                                 strokeWidth={strokeUnit * 1.4}
-                                style={{ touchAction: "none", cursor: "move" }}
+                                style={{
+                                  touchAction: "none",
+                                  cursor: handle.cursor,
+                                }}
                                 onPointerDown={(e) => {
+                                  if (!rect) return;
                                   e.preventDefault();
                                   e.stopPropagation();
-                                  dragVertexRef.current = {
+                                  dragBoxRef.current = {
                                     pointerId: e.pointerId,
                                     lineId: line.id,
-                                    cornerIndex,
+                                    mode: handle.key,
                                     initialQuad: line.quad.map((p) => ({
                                       ...p,
                                     })) as Quad,
+                                    initialRect: rect,
+                                    startRotPt: clientToRotatedImagePoint(
+                                      e.clientX,
+                                      e.clientY
+                                    ),
                                   };
-                                  svgRef.current?.setPointerCapture(
-                                    e.pointerId
-                                  );
+                                  try {
+                                    svgRef.current?.setPointerCapture(
+                                      e.pointerId
+                                    );
+                                  } catch {
+                                    // Ignore synthetic pointer events
+                                  }
                                 }}
                               />
                             ))
@@ -763,17 +934,25 @@ export function DocumentCanvas({
       </div>
 
       {/* Canvas footer status */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rules bg-paper px-3 py-1.5 font-mono text-[11px] text-graphite">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rules bg-paper px-3 py-1.5 font-mono text-xs text-graphite">
         <span>
           {frameEntry
             ? `${frameEntry.frame.width}x${frameEntry.frame.height} px`
             : "No frame decoded"}
         </span>
-        <span>
-          {drawLineMode
-            ? "Drag across text line to add box (Esc to cancel)"
-            : `${activePage.lines.length} line box${activePage.lines.length === 1 ? "" : "es"}`}
-        </span>
+        <div className="flex flex-wrap items-center gap-3 tabular-nums">
+          {selectedRect ? (
+            <span className="text-cobalt-deep">
+              Box {Math.round(selectedRect.x1 - selectedRect.x0)}×
+              {Math.round(selectedRect.y1 - selectedRect.y0)} px
+            </span>
+          ) : null}
+          <span>
+            {drawLineMode
+              ? "Drag across text line to add box (Esc to cancel)"
+              : `${activePage.lines.length} line box${activePage.lines.length === 1 ? "" : "es"}`}
+          </span>
+        </div>
       </div>
     </div>
   );

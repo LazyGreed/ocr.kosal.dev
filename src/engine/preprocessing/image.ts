@@ -349,10 +349,14 @@ export function resizeBilinearRgb(
 export function buildDetectorTensor(
   rgba: Uint8ClampedArray | Uint8Array,
   width: number,
-  height: number
+  height: number,
+  maxSide = DETECTOR_MAX_SIDE
 ): DetectorTensor {
+  const effectiveMaxSide = Number.isFinite(maxSide)
+    ? Math.min(2048, Math.max(256, Math.round(maxSide)))
+    : DETECTOR_MAX_SIDE;
   const rgb = rgbaToRgbWhiteComposite(rgba, width, height);
-  const scale = Math.min(DETECTOR_MAX_SIDE / Math.max(width, height), 1.0);
+  const scale = Math.min(effectiveMaxSide / Math.max(width, height), 1.0);
   const newH = Math.max(32, Math.round((height * scale) / 32) * 32);
   const newW = Math.max(32, Math.round((width * scale) / 32) * 32);
   const resized = resizeBilinearRgb(rgb, width, height, newW, newH);

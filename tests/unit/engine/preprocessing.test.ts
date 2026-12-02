@@ -57,12 +57,34 @@ describe("image preprocessing", () => {
     expect(Array.from(rgbUp.slice(9, 12))).toEqual([110, 120, 130]);
   });
 
-  it("builds detector tensor rounded to multiples of 32 and capped at 960", () => {
+  it("builds detector tensor rounded to multiples of 32 and capped at 960 by default", () => {
     const rgba = new Uint8ClampedArray(1920 * 1080 * 4).fill(255);
     const tensor = buildDetectorTensor(rgba, 1920, 1080);
     expect(tensor.width).toBe(960);
     expect(tensor.height).toBe(544); // round(1080 * 0.5 / 32) * 32 = round(16.875) * 32 = 544
     expect(tensor.data.length).toBe(3 * 960 * 544);
+  });
+
+  it("supports configurable maxSide (e.g. 1280 vs 960) clamped to [256, 2048]", () => {
+    const rgba = new Uint8ClampedArray(1600 * 1200 * 4).fill(255);
+    const defaultTensor = buildDetectorTensor(rgba, 1600, 1200);
+    const highResTensor = buildDetectorTensor(rgba, 1600, 1200, 1280);
+
+    expect(defaultTensor.width).toBe(960);
+    expect(defaultTensor.height).toBe(736);
+    expect(highResTensor.width).toBe(1280);
+    expect(highResTensor.height).toBe(960);
+    expect(highResTensor.width).toBeGreaterThan(defaultTensor.width);
+    expect(highResTensor.height).toBeGreaterThan(defaultTensor.height);
+    expect(highResTensor.width % 32).toBe(0);
+    expect(highResTensor.height % 32).toBe(0);
+
+    const clampedLow = buildDetectorTensor(rgba, 1600, 1200, 100);
+    expect(clampedLow.width).toBe(256);
+
+    const largeRgba = new Uint8ClampedArray(3000 * 2000 * 4).fill(255);
+    const clampedHigh = buildDetectorTensor(largeRgba, 3000, 2000, 4096);
+    expect(clampedHigh.width).toBe(2048);
   });
 
   it("prepares v6 tiles with zero-normalized padding for fixedWidth and 25% overlap for overlong lines", () => {

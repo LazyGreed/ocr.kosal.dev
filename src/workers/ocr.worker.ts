@@ -70,7 +70,16 @@ function yieldToEventLoop(): Promise<void> {
 async function handleRun(
   req: Extract<WorkerRequest, { type: "run" }>
 ): Promise<void> {
-  const { requestId, jobId, rgbaBuffer, width, height, mode, customQuads } = req;
+  const {
+    requestId,
+    jobId,
+    rgbaBuffer,
+    width,
+    height,
+    mode,
+    customQuads,
+    detectorOptions,
+  } = req;
   const startedAt = performance.now();
   const provider = sessionManager.getActiveProvider();
   const manifest = sessionManager.getManifest();
@@ -161,10 +170,12 @@ async function handleRun(
       const detSession = sessionManager.getDetectorSession();
       const detCfg = manifest.contracts.detector;
       detectedLines = await detectLines(detSession, rgba, width, height, {
-        thresh: detCfg.det_db_thresh,
-        boxThresh: detCfg.det_db_box_thresh,
-        minSize: detCfg.min_size,
-        unclipRatio: detCfg.det_db_unclip_ratio,
+        maxSide: detectorOptions?.maxSide ?? detCfg.max_side_len,
+        thresh: detectorOptions?.thresh ?? detCfg.det_db_thresh,
+        boxThresh: detectorOptions?.boxThresh ?? detCfg.det_db_box_thresh,
+        minSize: detectorOptions?.minSize ?? detCfg.min_size,
+        unclipRatio: detectorOptions?.unclipRatio ?? detCfg.det_db_unclip_ratio,
+        mergeOrphanMarks: detectorOptions?.mergeOrphanMarks ?? false,
       });
     }
 
