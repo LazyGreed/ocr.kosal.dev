@@ -1,0 +1,598 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Copy,
+  Download,
+  Play,
+  Redo2,
+  RefreshCw,
+  Square,
+  Trash2,
+  Undo2,
+} from "lucide-react";
+import type {
+  ExecutionProvider,
+  OcrMode,
+} from "../engine/types";
+import type {
+  BatchProgressState,
+  PageState,
+  WorkspaceDocument,
+} from "../workspace/types";
+
+export interface ResultsPanelProps {
+  activeDoc: WorkspaceDocument;
+  activePage: PageState;
+  activePageIndex: number;
+  selectedLineId: string | null;
+  mode: OcrMode;
+  executionProvider: ExecutionProvider;
+  canUndo: boolean;
+  canRedo: boolean;
+  busyOcr: boolean;
+  batchProgress: BatchProgressState | null;
+  customRecMissing: boolean;
+  onModeChange: (mode: OcrMode) => void;
+  onRecognizePage: () => void;
+  onRecognizeRange: () => void;
+  onRecognizeAll: () => void;
+  onCancelOcr: () => void;
+  onUndo: () => void;
+  onRedo: () => void;
+  onCopyPage: () => Promise<void>;
+  onCopyAll: () => Promise<void>;
+  onExportTxt: () => void;
+  onExportJson: () => void;
+  onClearAll: () => void;
+  onSelectLine: (lineId: string) => void;
+  onUpdateLineText: (lineId: string, text: string) => void;
+  onRerecognizeLine: (lineId: string) => void;
+  onMoveLine: (fromIndex: number, toIndex: number) => void;
+  onDeleteLine: (lineId: string) => void;
+  onLoadCustomRecFile: (file: File) => Promise<void>;
+}
+
+function estimateRows(text: string): number {
+  const newlineCount = text.split("\n").length;
+  const wrappedEstimate = Math.ceil(Math.max(1, text.length) / 56);
+  return Math.max(1, Math.min(6, Math.max(newlineCount, wrappedEstimate)));
+}
+
+export function ResultsPanel({
+  activeDoc,
+  activePage,
+  activePageIndex,
+  selectedLineId,
+  mode,
+  executionProvider,
+  canUndo,
+  canRedo,
+  busyOcr,
+  batchProgress,
+  customRecMissing,
+  onModeChange,
+  onRecognizePage,
+  onRecognizeRange,
+  onRecognizeAll,
+  onCancelOcr,
+  onUndo,
+  onRedo,
+  onCopyPage,
+  onCopyAll,
+  onExportTxt,
+  onExportJson,
+  onClearAll,
+  onSelectLine,
+  onUpdateLineText,
+  onRerecognizeLine,
+  onMoveLine,
+  onDeleteLine,
+  onLoadCustomRecFile,
+}: ResultsPanelProps) {
+  const [copiedTarget, setCopiedTarget] = useState<string | null>(null);
+  const customRecInputRef = useRef<HTMLInputElement | null>(null);
+  const lineRefs = useRef<Map<string, HTMLLIElement>>(new Map());
+
+  useEffect(() => {
+    if (!selectedLineId) return;
+    const el = lineRefs.current.get(selectedLineId);
+    if (el && typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ block: "nearest" });
+    }
+  }, [selectedLineId]);
+
+  const markCopied = (key: string) => {
+    setCopiedTarget(key);
+    window.setTimeout(() => {
+      setCopiedTarget((curr) => (curr === key ? null : curr));
+    }, 1800);
+  };
+
+  const hasLinesOnPage = activePage.lines.length > 0;
+  const hasAnyLinesInDoc = Object.values(activeDoc.pages).some(
+    (p) => p.lines.length > 0
+  );
+
+  const progress = activePage.progress;
+  const showProgressBar =
+    busyOcr ||
+    activePage.status === "loading" ||
+    activePage.status === "processing" ||
+    activePage.status === "partial";
+
+  const providerLabel =
+    (activePage.executionProvider || executionProvider) === "webgpu"
+      ? "WebGPU"
+      : "WASM FP32";
+
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-paper">
+      {/* Compact control bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rules bg-paper px-3 py-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {busyOcr ? (
+            <button
+              type="button"
+              onClick={onCancelOcr}
+              className="inline-flex min-h-9 items-center gap-1.5 border border-danger bg-danger px-3 py-1.5 text-xs font-semibold text-paper transition-colors hover:opacity-90"
+            >
+              <Square className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Cancel</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onRecognizePage}
+              className="inline-flex min-h-9 items-center gap-1.5 border border-ink bg-ink px-3 py-1.5 text-xs font-semibold text-paper transition-colors hover:border-cobalt-deep hover:bg-cobalt-deep"
+            >
+              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {mode === "line-only" ? "Recognize Line" : "Recognize Page"}
+              </span>
+            </button>
+          )}
+
+          {activeDoc.pageCount > 1 && !busyOcr ? (
+            <>
+              <button
+                type="button"
+                onClick={onRecognizeRange}
+                className="min-h-9 border border-rules bg-paper-alt px-2.5 py-1.5 text-xs font-medium text-ink hover:border-ink"
+              >
+                Recognize Range
+              </button>
+              <button
+                type="button"
+                onClick={onRecognizeAll}
+                className="min-h-9 border border-rules bg-paper-alt px-2.5 py-1.5 text-xs font-medium text-ink hover:border-ink"
+              >
+                Recognize All
+              </button>
+            </>
+          ) : null}
+
+          <div className="inline-flex border border-rules bg-paper-alt">
+            <button
+              type="button"
+              disabled={busyOcr}
+              onClick={() => onModeChange("document")}
+              aria-pressed={mode === "document"}
+              className={`min-h-9 px-2.5 font-mono text-[11px] ${
+                mode === "document"
+                  ? "bg-ink text-paper"
+                  : "text-graphite hover:text-ink"
+              }`}
+            >
+              Page
+            </button>
+            <button
+              type="button"
+              disabled={busyOcr}
+              onClick={() => onModeChange("line-only")}
+              aria-pressed={mode === "line-only"}
+              className={`min-h-9 border-l border-rules px-2.5 font-mono text-[11px] ${
+                mode === "line-only"
+                  ? "bg-ink text-paper"
+                  : "text-graphite hover:text-ink"
+              }`}
+            >
+              Line
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1">
+          <button
+            type="button"
+            onClick={onUndo}
+            disabled={!canUndo}
+            aria-label="Undo edit"
+            className="inline-flex min-h-9 min-w-9 items-center justify-center border border-rules bg-paper-alt px-2 text-ink hover:border-ink disabled:opacity-40"
+          >
+            <Undo2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={onRedo}
+            disabled={!canRedo}
+            aria-label="Redo edit"
+            className="inline-flex min-h-9 min-w-9 items-center justify-center border border-rules bg-paper-alt px-2 text-ink hover:border-ink disabled:opacity-40"
+          >
+            <Redo2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            disabled={!hasLinesOnPage}
+            onClick={async () => {
+              await onCopyPage();
+              markCopied("page");
+            }}
+            className="inline-flex min-h-9 items-center gap-1 border border-rules bg-paper-alt px-2.5 text-xs font-medium text-ink hover:border-ink disabled:opacity-40"
+          >
+            {copiedTarget === "page" ? (
+              <Check className="h-3.5 w-3.5 text-cobalt-deep" aria-hidden="true" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>{copiedTarget === "page" ? "Copied" : "Copy Page"}</span>
+          </button>
+
+          {activeDoc.pageCount > 1 ? (
+            <button
+              type="button"
+              disabled={!hasAnyLinesInDoc}
+              onClick={async () => {
+                await onCopyAll();
+                markCopied("all");
+              }}
+              className="inline-flex min-h-9 items-center gap-1 border border-rules bg-paper-alt px-2.5 text-xs font-medium text-ink hover:border-ink disabled:opacity-40"
+            >
+              {copiedTarget === "all" ? (
+                <Check className="h-3.5 w-3.5 text-cobalt-deep" aria-hidden="true" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>{copiedTarget === "all" ? "Copied" : "Copy All"}</span>
+            </button>
+          ) : null}
+
+          <button
+            type="button"
+            disabled={!hasAnyLinesInDoc}
+            onClick={onExportTxt}
+            className="inline-flex min-h-9 items-center gap-1 border border-rules bg-paper-alt px-2.5 font-mono text-xs text-ink hover:border-ink disabled:opacity-40"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>TXT</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={!hasAnyLinesInDoc}
+            onClick={onExportJson}
+            className="inline-flex min-h-9 items-center gap-1 border border-rules bg-paper-alt px-2.5 font-mono text-xs text-ink hover:border-ink disabled:opacity-40"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>JSON</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onClearAll}
+            className="min-h-9 border border-rules bg-paper px-2.5 text-xs font-medium text-danger hover:border-danger"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+
+      {/* Real progress & status strip */}
+      <div className="border-b border-rules bg-paper-alt px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-ink">
+            <span className="uppercase tracking-wider text-graphite">
+              {activePage.status}
+            </span>
+            {progress ? (
+              <>
+                <span aria-hidden="true">/</span>
+                <span>{progress.stage}</span>
+                {progress.totalLines > 0 ? (
+                  <>
+                    <span aria-hidden="true">/</span>
+                    <span className="tabular-nums">
+                      {progress.completedLines} / {progress.totalLines} lines
+                    </span>
+                  </>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <span aria-hidden="true">/</span>
+                <span className="tabular-nums">
+                  {activePage.lines.length} line
+                  {activePage.lines.length === 1 ? "" : "s"}
+                </span>
+              </>
+            )}
+            {batchProgress?.active ? (
+              <>
+                <span aria-hidden="true">/</span>
+                <span className="tabular-nums text-cobalt-deep">
+                  Batch {batchProgress.completedPages} /{" "}
+                  {batchProgress.totalPages}
+                </span>
+              </>
+            ) : null}
+          </div>
+
+          <div className="flex items-center gap-3 tabular-nums text-graphite">
+            {activePage.durationMs > 0 ? (
+              <span>{Math.round(activePage.durationMs)} ms</span>
+            ) : null}
+            <span>{providerLabel}</span>
+          </div>
+        </div>
+
+        {showProgressBar ? (
+          <div className="mt-2">
+            {progress && progress.totalLines > 0 ? (
+              <progress
+                value={progress.completedLines}
+                max={progress.totalLines}
+                aria-label="OCR line progress"
+                className="h-1.5 w-full accent-cobalt"
+              />
+            ) : (
+              <progress
+                aria-label="OCR processing"
+                className="h-1.5 w-full accent-cobalt"
+              />
+            )}
+            {progress?.message ? (
+              <p className="mt-1 font-mono text-[11px] text-graphite">
+                {progress.message}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      {/* Side-load rec_v6.onnx banner if missing */}
+      {customRecMissing ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-warning bg-paper-alt px-3 py-2.5 text-xs">
+          <p className="text-ink">
+            Recognizer weights (<span className="font-mono">rec_v6.onnx</span>)
+            are not hosted on this deployment (HTTP 404). Load your local{" "}
+            <span className="font-mono">rec_v6.onnx</span> file to run OCR.
+          </p>
+          <button
+            type="button"
+            onClick={() => customRecInputRef.current?.click()}
+            className="min-h-9 border border-ink bg-ink px-3 py-1.5 font-mono text-xs text-paper hover:bg-cobalt-deep"
+          >
+            Load rec_v6.onnx
+          </button>
+          <input
+            ref={customRecInputRef}
+            type="file"
+            accept=".onnx"
+            aria-label="Select local rec_v6.onnx file"
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void onLoadCustomRecFile(file);
+            }}
+          />
+        </div>
+      ) : null}
+
+      {/* Main results scroll body */}
+      <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+        {activePage.status === "error" && activePage.error ? (
+          <div
+            role="alert"
+            className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-danger bg-paper-alt p-3 text-xs text-danger"
+          >
+            <span>{activePage.error}</span>
+            <button
+              type="button"
+              onClick={onRecognizePage}
+              className="min-h-9 border border-danger bg-paper px-3 py-1 font-medium text-danger hover:bg-danger hover:text-paper"
+            >
+              Retry Page
+            </button>
+          </div>
+        ) : null}
+
+        {activePage.status === "cancelled" ? (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-warning bg-paper-alt p-3 text-xs text-ink">
+            <span>
+              Recognition cancelled on page {activePageIndex + 1}.{" "}
+              {activePage.lines.length > 0
+                ? `Preserved ${activePage.lines.length} partial line${activePage.lines.length === 1 ? "" : "s"}.`
+                : "No lines recognized before cancellation."}
+            </span>
+            <button
+              type="button"
+              onClick={onRecognizePage}
+              className="min-h-9 border border-ink bg-ink px-3 py-1 font-medium text-paper hover:bg-cobalt-deep"
+            >
+              Re-run Page
+            </button>
+          </div>
+        ) : null}
+
+        {activePage.lines.length === 0 ? (
+          <div className="border border-rules bg-paper-alt p-6 text-center">
+            {activePage.status === "idle" ? (
+              <div className="mx-auto max-w-sm">
+                <p className="text-sm font-semibold text-ink">
+                  Ready to recognize {activeDoc.name}
+                </p>
+                <p className="mt-1 text-xs text-graphite">
+                  Click{" "}
+                  <span className="font-mono text-ink">
+                    {mode === "line-only" ? "Recognize Line" : "Recognize Page"}
+                  </span>{" "}
+                  to run on-device detection and FTC V6 text recognition, or use{" "}
+                  <span className="font-mono text-ink">Add Line</span> on the
+                  canvas to draw custom regions.
+                </p>
+              </div>
+            ) : activePage.status === "loading" ||
+              activePage.status === "processing" ? (
+              <p className="font-mono text-xs text-graphite">
+                {progress?.message ?? "Running on-device OCR..."}
+              </p>
+            ) : activePage.status === "completed" ? (
+              <p className="text-xs text-graphite">
+                No text lines detected on this page. Use{" "}
+                <span className="font-mono text-ink">Add Line</span> on the
+                canvas to annotate a region manually.
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          <ol className="flex flex-col gap-2.5" aria-label="Recognized text lines">
+            {activePage.lines.map((line, index) => {
+              const isSelected = line.id === selectedLineId;
+              const isEdited = line.text !== line.originalText;
+              const numLabel = String(index + 1).padStart(2, "0");
+
+              return (
+                <li
+                  key={line.id}
+                  ref={(el) => {
+                    if (el) {
+                      lineRefs.current.set(line.id, el);
+                    } else {
+                      lineRefs.current.delete(line.id);
+                    }
+                  }}
+                  onClick={() => onSelectLine(line.id)}
+                  className={`border transition-colors ${
+                    isSelected
+                      ? "border-cobalt bg-paper"
+                      : "border-rules bg-paper-alt"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rules px-2.5 py-1.5">
+                    <div className="flex items-center gap-2 font-mono text-[11px]">
+                      <span
+                        className={`px-1.5 py-0.5 font-semibold tabular-nums ${
+                          isSelected
+                            ? "bg-cobalt text-paper"
+                            : "bg-paper text-ink"
+                        }`}
+                      >
+                        {numLabel}
+                      </span>
+                      <span className="tabular-nums text-graphite">
+                        {(line.confidence * 100).toFixed(1)}% uncal.
+                      </span>
+                      {isEdited ? (
+                        <span className="border border-rules bg-paper px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-cobalt-deep">
+                          Edited
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={busyOcr}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRerecognizeLine(line.id);
+                        }}
+                        aria-label={`Re-recognize line ${index + 1}`}
+                        className="inline-flex min-h-10 min-w-10 items-center justify-center border border-rules bg-paper px-2 text-ink hover:border-ink disabled:opacity-40 md:min-h-7 md:min-w-7 md:px-1.5"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={index === 0}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onMoveLine(index, index - 1);
+                        }}
+                        aria-label={`Move line ${index + 1} up`}
+                        className="inline-flex min-h-10 min-w-10 items-center justify-center border border-rules bg-paper px-2 text-ink hover:border-ink disabled:opacity-40 md:min-h-7 md:min-w-7 md:px-1.5"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={index === activePage.lines.length - 1}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onMoveLine(index, index + 1);
+                        }}
+                        aria-label={`Move line ${index + 1} down`}
+                        className="inline-flex min-h-10 min-w-10 items-center justify-center border border-rules bg-paper px-2 text-ink hover:border-ink disabled:opacity-40 md:min-h-7 md:min-w-7 md:px-1.5"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          try {
+                            await navigator.clipboard?.writeText(line.text);
+                            markCopied(line.id);
+                          } catch {
+                            // Ignore clipboard write refusal
+                          }
+                        }}
+                        aria-label={`Copy line ${index + 1}`}
+                        className="inline-flex min-h-10 min-w-10 items-center justify-center border border-rules bg-paper px-2 text-ink hover:border-ink md:min-h-7 md:min-w-7 md:px-1.5"
+                      >
+                        {copiedTarget === line.id ? (
+                          <Check
+                            className="h-3.5 w-3.5 text-cobalt-deep"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteLine(line.id);
+                        }}
+                        aria-label={`Delete line ${index + 1}`}
+                        className="inline-flex min-h-10 min-w-10 items-center justify-center border border-rules bg-paper px-2 text-danger hover:border-danger md:min-h-7 md:min-w-7 md:px-1.5"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-2">
+                    <textarea
+                      value={line.text}
+                      rows={estimateRows(line.text)}
+                      dir="auto"
+                      aria-label={`Line ${index + 1} text`}
+                      onFocus={() => onSelectLine(line.id)}
+                      onChange={(e) => onUpdateLineText(line.id, e.target.value)}
+                      className="khmer-text w-full resize-y border border-transparent bg-paper px-2.5 py-1.5 text-[15px] text-ink focus:border-cobalt focus:outline-none"
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </div>
+    </div>
+  );
+}
