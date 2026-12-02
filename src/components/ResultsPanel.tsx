@@ -145,18 +145,25 @@ export function ResultsPanel({
     description: preset.description,
   }));
 
+  const activePreset =
+    DETECTOR_PRESETS.find((p) => p.id === detectorPreset) ??
+    DETECTOR_PRESETS[0];
+  const showPresetBadge =
+    mode === "document" &&
+    (activePage.status === "completed" || activePage.status === "partial");
+
   const animateLines = !shouldReduceMotion && activePage.lines.length <= 35;
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-paper">
       {/* Compact control bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rules bg-paper px-3 py-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-rules bg-paper px-3 py-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {busyOcr ? (
             <button
               type="button"
               onClick={onCancelOcr}
-              className="inline-flex min-h-11 items-center gap-1.5 border border-danger bg-danger px-3 py-1.5 text-xs font-semibold text-paper transition-colors hover:opacity-90 md:min-h-9"
+              className="inline-flex min-h-[45px] items-center gap-1.5 border border-danger bg-danger px-3 py-1.5 text-xs font-semibold text-paper transition-colors hover:opacity-90 md:min-h-9"
             >
               <Square className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Cancel</span>
@@ -165,7 +172,7 @@ export function ResultsPanel({
             <button
               type="button"
               onClick={onRecognizePage}
-              className="inline-flex min-h-11 items-center gap-1.5 border border-ink bg-ink px-3 py-1.5 text-xs font-semibold text-paper transition-colors hover:border-cobalt-deep hover:bg-cobalt-deep md:min-h-9"
+              className="inline-flex min-h-[45px] items-center gap-1.5 border border-ink bg-ink px-3 py-1.5 text-xs font-semibold text-paper transition-colors hover:border-cobalt-deep hover:bg-cobalt-deep md:min-h-9"
             >
               <Play className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
@@ -179,14 +186,14 @@ export function ResultsPanel({
               <button
                 type="button"
                 onClick={onRecognizeRange}
-                className="min-h-11 border border-rules bg-paper-alt px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:border-ink md:min-h-9"
+                className="min-h-[45px] border border-rules bg-paper-alt px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:border-ink md:min-h-9"
               >
                 Recognize Range
               </button>
               <button
                 type="button"
                 onClick={onRecognizeAll}
-                className="min-h-11 border border-rules bg-paper-alt px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:border-ink md:min-h-9"
+                className="min-h-[45px] border border-rules bg-paper-alt px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:border-ink md:min-h-9"
               >
                 Recognize All
               </button>
@@ -199,7 +206,7 @@ export function ResultsPanel({
               disabled={busyOcr}
               onClick={() => onModeChange("document")}
               aria-pressed={mode === "document"}
-              className={`min-h-11 px-2.5 font-mono text-xs transition-colors md:min-h-9 ${
+              className={`min-h-[45px] px-2.5 font-mono text-xs transition-colors md:min-h-9 ${
                 mode === "document"
                   ? "bg-ink text-paper"
                   : "text-graphite hover:text-ink"
@@ -212,7 +219,7 @@ export function ResultsPanel({
               disabled={busyOcr}
               onClick={() => onModeChange("line-only")}
               aria-pressed={mode === "line-only"}
-              className={`min-h-11 border-l border-rules px-2.5 font-mono text-xs transition-colors md:min-h-9 ${
+              className={`min-h-[45px] border-l border-rules px-2.5 font-mono text-xs transition-colors md:min-h-9 ${
                 mode === "line-only"
                   ? "bg-ink text-paper"
                   : "text-graphite hover:text-ink"
@@ -245,7 +252,7 @@ export function ResultsPanel({
             onClick={onUndo}
             disabled={!canUndo}
             aria-label="Undo edit"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center border border-rules bg-paper-alt px-2 text-ink transition-colors hover:border-ink disabled:opacity-40 md:min-h-9 md:min-w-9"
+            className="inline-flex min-h-[45px] min-w-11 items-center justify-center border border-rules bg-paper-alt px-2 text-ink transition-colors hover:border-ink disabled:opacity-40 md:min-h-9 md:min-w-9"
           >
             <Undo2 className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -254,7 +261,7 @@ export function ResultsPanel({
             onClick={onRedo}
             disabled={!canRedo}
             aria-label="Redo edit"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center border border-rules bg-paper-alt px-2 text-ink transition-colors hover:border-ink disabled:opacity-40 md:min-h-9 md:min-w-9"
+            className="inline-flex min-h-[45px] min-w-11 items-center justify-center border border-rules bg-paper-alt px-2 text-ink transition-colors hover:border-ink disabled:opacity-40 md:min-h-9 md:min-w-9"
           >
             <Redo2 className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -266,7 +273,7 @@ export function ResultsPanel({
               await onCopyPage();
               markCopied("page");
             }}
-            className="inline-flex min-h-11 items-center gap-1 border border-rules bg-paper-alt px-2.5 text-xs font-medium text-ink transition-colors hover:border-ink disabled:opacity-40 md:min-h-9"
+            className="inline-flex min-h-[45px] items-center gap-1 border border-rules bg-paper-alt px-2.5 text-xs font-medium text-ink transition-colors hover:border-ink disabled:opacity-40 md:min-h-9"
           >
             {copiedTarget === "page" ? (
               <Check
@@ -287,7 +294,7 @@ export function ResultsPanel({
                 await onCopyAll();
                 markCopied("all");
               }}
-              className="inline-flex min-h-11 items-center gap-1 border border-rules bg-paper-alt px-2.5 text-xs font-medium text-ink transition-colors hover:border-ink disabled:opacity-40 md:min-h-9"
+              className="inline-flex min-h-[45px] items-center gap-1 border border-rules bg-paper-alt px-2.5 text-xs font-medium text-ink transition-colors hover:border-ink disabled:opacity-40 md:min-h-9"
             >
               {copiedTarget === "all" ? (
                 <Check
@@ -305,7 +312,7 @@ export function ResultsPanel({
             type="button"
             disabled={!hasAnyLinesInDoc}
             onClick={onExportTxt}
-            className="inline-flex min-h-11 items-center gap-1 border border-rules bg-paper-alt px-2.5 font-mono text-xs text-ink transition-colors hover:border-ink disabled:opacity-40 md:min-h-9"
+            className="inline-flex min-h-[45px] items-center gap-1 border border-rules bg-paper-alt px-2.5 font-mono text-xs text-ink transition-colors hover:border-ink disabled:opacity-40 md:min-h-9"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>TXT</span>
@@ -315,7 +322,7 @@ export function ResultsPanel({
             type="button"
             disabled={!hasAnyLinesInDoc}
             onClick={onExportJson}
-            className="inline-flex min-h-11 items-center gap-1 border border-rules bg-paper-alt px-2.5 font-mono text-xs text-ink transition-colors hover:border-ink disabled:opacity-40 md:min-h-9"
+            className="inline-flex min-h-[45px] items-center gap-1 border border-rules bg-paper-alt px-2.5 font-mono text-xs text-ink transition-colors hover:border-ink disabled:opacity-40 md:min-h-9"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>JSON</span>
@@ -324,7 +331,7 @@ export function ResultsPanel({
           <button
             type="button"
             onClick={onClearAll}
-            className="min-h-11 border border-rules bg-paper px-2.5 text-xs font-medium text-danger transition-colors hover:border-danger md:min-h-9"
+            className="min-h-[45px] border border-rules bg-paper px-2.5 text-xs font-medium text-danger transition-colors hover:border-danger md:min-h-9"
           >
             Clear
           </button>
@@ -332,7 +339,7 @@ export function ResultsPanel({
       </div>
 
       {/* Real progress & status strip */}
-      <div className="border-b border-rules bg-paper-alt px-3 py-2">
+      <div className="shrink-0 border-b border-rules bg-paper-alt px-3 py-2">
         <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
           <div className="flex flex-wrap items-center gap-2 text-ink">
             <span className="uppercase tracking-wider text-graphite">
@@ -371,11 +378,14 @@ export function ResultsPanel({
             ) : null}
           </div>
 
-          <div className="flex items-center gap-3 tabular-nums text-graphite">
+          <div className="flex flex-wrap items-center gap-3 tabular-nums text-graphite">
             {activePage.durationMs > 0 ? (
               <span>{Math.round(activePage.durationMs)} ms</span>
             ) : null}
             <span>{providerLabel}</span>
+            {showPresetBadge ? (
+              <span>· {activePreset.label}</span>
+            ) : null}
           </div>
         </div>
 

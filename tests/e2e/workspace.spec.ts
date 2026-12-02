@@ -329,4 +329,42 @@ test.describe("Interactive OCR Workspace, Editing, Undo/Redo, Export & Cancel", 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   });
+
+  test("switching Detector Profile on a recognized page immediately re-runs OCR with the new preset", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await uploadEmptyWorkspaceFile(
+      page,
+      fixturePath("tests/fixtures/generated/page-mixed.png")
+    );
+    await waitForWorkspaceLoaded(page);
+
+    const { lines: initialLines } = await triggerRecognizeAndWait(page, "page");
+    expect(initialLines).toHaveLength(5);
+    await expect(
+      page.locator("span:visible", { hasText: "· FTC Standard" }).first()
+    ).toBeVisible();
+
+    const presetTrigger = page
+      .locator('button[aria-label="Detector preset"]:visible')
+      .first();
+    await presetTrigger.click();
+    await page.getByRole("option", { name: "Khmer Coeng Safe" }).click();
+
+    await expect(
+      page.locator("span:visible", { hasText: "· Khmer Coeng Safe" }).first()
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(
+      page.locator("span.uppercase:visible", { hasText: /^completed$/i }).first()
+    ).toBeVisible({ timeout: 60_000 });
+
+    const lineListItems = page.locator(
+      'ol[aria-label="Recognized text lines"]:visible > li'
+    );
+    await expect(lineListItems).toHaveCount(4, { timeout: 60_000 });
+    const updatedLines = await getVisibleRecognizedLines(page);
+    expect(updatedLines).toHaveLength(4);
+    expect(updatedLines[0]).toBe("ព្រះរាជាណាចក្រកម្ពុជា");
+  });
 });

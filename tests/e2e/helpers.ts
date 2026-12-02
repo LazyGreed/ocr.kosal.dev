@@ -19,9 +19,38 @@ export async function waitForWorkspaceLoaded(page: Page): Promise<void> {
   await expect(
     page.locator('button:visible:has-text("Recognize Page"), button:visible:has-text("Recognize Line")').first()
   ).toBeVisible();
-  await expect(
-    page.locator('svg[aria-label="Text line bounding polygons"]:visible').first()
-  ).toBeVisible();
+  const svg = page.locator('svg[aria-label="Text line bounding polygons"]:visible').first();
+  await expect(svg).toBeVisible();
+  // Wait for AnimatePresence's 0.22s entrance animation and canvas box to stabilize
+  await svg.evaluate((el) => {
+    return new Promise<void>((resolve) => {
+      let stableFrames = 0;
+      let prev = "";
+      const check = () => {
+        const rect = el.getBoundingClientRect();
+        let settling = false;
+        for (let cur: HTMLElement | null = el as unknown as HTMLElement; cur; cur = cur.parentElement) {
+          if (window.getComputedStyle(cur).opacity !== "1") {
+            settling = true;
+            break;
+          }
+        }
+        const key = `${rect.left},${rect.top},${rect.width},${rect.height}`;
+        if (!settling && rect.width > 0 && rect.height > 0 && key === prev) {
+          stableFrames += 1;
+          if (stableFrames >= 3) {
+            resolve();
+            return;
+          }
+        } else {
+          stableFrames = 0;
+        }
+        prev = key;
+        requestAnimationFrame(check);
+      };
+      requestAnimationFrame(check);
+    });
+  });
 }
 
 export async function triggerRecognizeAndWait(

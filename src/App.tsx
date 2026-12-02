@@ -437,7 +437,8 @@ function AppShell() {
       doc: WorkspaceDocument,
       pageIndex: number,
       signal: AbortSignal,
-      batchCounts?: { completedPages: number; totalPages: number }
+      batchCounts?: { completedPages: number; totalPages: number },
+      overridePreset?: DetectorPresetId
     ) => {
       dispatch({ type: "START_PAGE_OCR", docId: doc.id, pageIndex });
       try {
@@ -454,8 +455,9 @@ function AppShell() {
 
         let detectMarked = false;
         let recStartMarked = false;
+        const activePresetId = overridePreset ?? state.detectorPreset;
         const selectedPreset =
-          DETECTOR_PRESETS.find((p) => p.id === state.detectorPreset) ??
+          DETECTOR_PRESETS.find((p) => p.id === activePresetId) ??
           DETECTOR_PRESETS[0];
         performance.mark?.("ocr:page-start");
         const result = await client.runOcr(
@@ -541,24 +543,29 @@ function AppShell() {
     [ensureEngineReady, state.detectorPreset, state.mode]
   );
 
-  const handleRecognizeCurrentPage = useCallback(async () => {
-    if (!activeDoc || busyOcr) return;
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-    setBusyOcr(true);
-    try {
-      await runPageOcrInternal(
-        activeDoc,
-        state.activePageIndex,
-        controller.signal
-      );
-    } catch {
-      // Handled inside runPageOcrInternal
-    } finally {
-      abortControllerRef.current = null;
-      setBusyOcr(false);
-    }
-  }, [activeDoc, busyOcr, runPageOcrInternal, state.activePageIndex]);
+  const handleRecognizeCurrentPage = useCallback(
+    async (overridePreset?: DetectorPresetId) => {
+      if (!activeDoc || busyOcr) return;
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      setBusyOcr(true);
+      try {
+        await runPageOcrInternal(
+          activeDoc,
+          state.activePageIndex,
+          controller.signal,
+          undefined,
+          overridePreset
+        );
+      } catch {
+        // Handled inside runPageOcrInternal
+      } finally {
+        abortControllerRef.current = null;
+        setBusyOcr(false);
+      }
+    },
+    [activeDoc, busyOcr, runPageOcrInternal, state.activePageIndex]
+  );
 
   const handleRecognizeIndices = useCallback(
     async (indices: number[]) => {
@@ -1093,9 +1100,16 @@ function AppShell() {
                       batchProgress={state.batchProgress}
                       customRecMissing={state.customRecMissing}
                       onModeChange={(mode) => dispatch({ type: "SET_MODE", mode })}
-                      onDetectorPresetChange={(preset) =>
-                        dispatch({ type: "SET_DETECTOR_PRESET", preset })
-                      }
+                      onDetectorPresetChange={(preset) => {
+                        dispatch({ type: "SET_DETECTOR_PRESET", preset });
+                        if (
+                          state.mode === "document" &&
+                          !busyOcr &&
+                          activePage.status !== "idle"
+                        ) {
+                          void handleRecognizeCurrentPage(preset);
+                        }
+                      }}
                       onRecognizePage={() => void handleRecognizeCurrentPage()}
                       onRecognizeRange={() => setPageRangeOpen(true)}
                       onRecognizeAll={() =>
