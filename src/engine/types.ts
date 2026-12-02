@@ -31,6 +31,8 @@ export interface DetectorOptions {
   boxThresh?: number;
   minSize?: number;
   unclipRatio?: number;
+  padXFrac?: number;
+  padYFrac?: number;
   mergeOrphanMarks?: boolean;
 }
 
@@ -52,45 +54,53 @@ export const DETECTOR_PRESETS: readonly DetectorPreset[] = [
       boxThresh: 0.5,
       minSize: 3,
       unclipRatio: 3.0,
+      padXFrac: 0,
+      padYFrac: 0,
       mergeOrphanMarks: false,
     },
   },
   {
     id: "khmer-coeng-safe",
     label: "Khmer Coeng Safe",
-    description: "Unclip 3.2 + merges detached Khmer subscripts into parent lines",
+    description: "Expands boxes for stacked Khmer marks & merges fragments",
     options: {
       maxSide: 960,
       thresh: 0.28,
       boxThresh: 0.48,
       minSize: 3,
-      unclipRatio: 3.2,
+      unclipRatio: 3.4,
+      padXFrac: 0.45,
+      padYFrac: 0.28,
       mergeOrphanMarks: true,
     },
   },
   {
     id: "high-res-dense",
     label: "High-Res Small Print",
-    description: "1440px scale + higher sensitivity for faint or dense text",
+    description: "1600px cap, sensitive thresholds & safety margin",
     options: {
-      maxSide: 1440,
+      maxSide: 1600,
       thresh: 0.24,
       boxThresh: 0.42,
       minSize: 3,
-      unclipRatio: 2.8,
+      unclipRatio: 3.0,
+      padXFrac: 0.18,
+      padYFrac: 0.14,
       mergeOrphanMarks: true,
     },
   },
   {
     id: "tight-split",
     label: "Tight Line Split",
-    description: "Stricter threshold + 2.3 unclip to avoid merging adjacent lines",
+    description: "Compact unclip (2.0) to separate closely stacked lines",
     options: {
       maxSide: 960,
-      thresh: 0.35,
-      boxThresh: 0.55,
+      thresh: 0.36,
+      boxThresh: 0.56,
       minSize: 3,
-      unclipRatio: 2.3,
+      unclipRatio: 2.0,
+      padXFrac: 0,
+      padYFrac: 0,
       mergeOrphanMarks: false,
     },
   },

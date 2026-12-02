@@ -72,15 +72,100 @@ export function sortLinesReadingOrder(lines: readonly DetectedLine[]): DetectedL
 }
 
 /**
- * Merge small isolated mark boxes (e.g. detached Khmer coeng subscripts) into
- * their nearest qualifying parent line before sorting in reading order.
+ * Absorb nested/contained fragment boxes (e.g. stray inner glyph/subscript
+ * contours strictly inside a larger headline box) into their containing parent.
  */
-export function mergeOrphanMarkLines(lines: readonly DetectedLine[]): DetectedLine[] {
-  if (lines.length <= 1) {
-    return sortLinesReadingOrder(lines);
+function absorbNestedFragmentLines(lines: readonly DetectedLine[]): DetectedLine[] {
+  if (lines.length <= 1) return [...lines];
+
+  const entries = lines
+    .map((line, index) => {
+      const { x, y, w, h } = line.bbox;
+      return {
+        line,
+        index,
+        orig: line.bbox,
+        area: Math.max(0, w) * Math.max(0, h),
+        x0: x,
+        y0: y,
+        x1: x + w,
+        y1: y + h,
+        score: line.score,
+        merged: false,
+        absorbed: false,
+      };
+    })
+    .sort((a, b) => b.area - a.area || a.index - b.index);
+
+  for (let c = 0; c < entries.length; c++) {
+    const child = entries[c];
+    if (child.area <= 0) continue;
+
+    let bestParent: (typeof entries)[number] | null = null;
+    let bestInterArea = -1;
+
+    for (let p = 0; p < c; p++) {
+      const parent = entries[p];
+      if (parent.absorbed) continue;
+      if (child.area >= 0.35 * parent.area) continue;
+
+      const ix0 = Math.max(parent.orig.x, child.orig.x);
+      const iy0 = Math.max(parent.orig.y, child.orig.y);
+      const ix1 = Math.min(parent.orig.x + parent.orig.w, child.orig.x + child.orig.w);
+      const iy1 = Math.min(parent.orig.y + parent.orig.h, child.orig.y + child.orig.h);
+      if (ix1 <= ix0 || iy1 <= iy0) continue;
+
+      const interArea = (ix1 - ix0) * (iy1 - iy0);
+      if (interArea < 0.75 * child.area) continue;
+
+      if (interArea > bestInterArea) {
+        bestParent = parent;
+        bestInterArea = interArea;
+      }
+    }
+
+    if (bestParent) {
+      bestParent.x0 = Math.min(bestParent.x0, child.x0);
+      bestParent.y0 = Math.min(bestParent.y0, child.y0);
+      bestParent.x1 = Math.max(bestParent.x1, child.x1);
+      bestParent.y1 = Math.max(bestParent.y1, child.y1);
+      bestParent.score = Math.max(bestParent.score, child.score);
+      bestParent.merged = true;
+      child.absorbed = true;
+    }
   }
 
-  const heights = lines.map((l) => l.bbox.h).filter((h) => h > 0);
+  return entries
+    .filter((entry) => !entry.absorbed)
+    .map((entry) => {
+      if (!entry.merged) return entry.line;
+      const bbox: BBox = {
+        x: entry.x0,
+        y: entry.y0,
+        w: entry.x1 - entry.x0,
+        h: entry.y1 - entry.y0,
+      };
+      return {
+        ...entry.line,
+        bbox,
+        quad: bboxToQuad(bbox),
+        score: entry.score,
+      };
+    });
+}
+
+/**
+ * Merge small isolated mark boxes (e.g. detached Khmer coeng subscripts) and
+ * nested fragment boxes into their nearest qualifying parent line before sorting
+ * in reading order.
+ */
+export function mergeOrphanMarkLines(lines: readonly DetectedLine[]): DetectedLine[] {
+  const deduped = absorbNestedFragmentLines(lines);
+  if (deduped.length <= 1) {
+    return sortLinesReadingOrder(deduped);
+  }
+
+  const heights = deduped.map((l) => l.bbox.h).filter((h) => h > 0);
   const medianH = computeMedian(heights);
   const heightThreshold = 0.52 * medianH;
 
@@ -96,7 +181,7 @@ export function mergeOrphanMarkLines(lines: readonly DetectedLine[]): DetectedLi
   }> = [];
   const orphans: DetectedLine[] = [];
 
-  for (const line of lines) {
+  for (const line of deduped) {
     if (line.bbox.h > heightThreshold) {
       const { x, y, w, h } = line.bbox;
       parents.push({
@@ -115,7 +200,7 @@ export function mergeOrphanMarkLines(lines: readonly DetectedLine[]): DetectedLi
   }
 
   if (parents.length === 0 || orphans.length === 0) {
-    return sortLinesReadingOrder(lines);
+    return sortLinesReadingOrder(deduped);
   }
 
   const unmergedOrphans: DetectedLine[] = [];

@@ -1,4 +1,15 @@
+// @vitest-environment node
+import fs from "node:fs";
+import path from "node:path";
+import * as ort from "onnxruntime-web";
 import { describe, expect, it } from "vitest";
+import {
+  applyProportionalPadding,
+  MAX_PAD_X,
+  MAX_PAD_Y,
+  postprocessDbNetProbMap,
+} from "../../../src/engine/detection/contours";
+import { detectLines } from "../../../src/engine/detection/detector";
 import {
   mergeOrphanMarkLines,
   sortBoxesReadingOrder,
@@ -14,7 +25,13 @@ import {
   scaleQuad,
   transformQuad,
 } from "../../../src/engine/preprocessing/rectify";
-import type { BBox, DetectedLine, Quad } from "../../../src/engine/types";
+import {
+  DETECTOR_PRESETS,
+  type BBox,
+  type DetectedLine,
+  type Quad,
+} from "../../../src/engine/types";
+import { decodePngFile } from "./pngHelper";
 
 describe("sortBoxesReadingOrder", () => {
   it("handles empty input and sorts multi-line boxes top-to-bottom, left-to-right", () => {
@@ -110,6 +127,137 @@ describe("mergeOrphanMarkLines", () => {
     expect(result).toHaveLength(4);
     expect(result[3].bbox).toEqual({ x: 450, y: 320, w: 18, h: 18 });
   });
+
+  it("absorbs nested fragment boxes strictly inside a tall headline box", () => {
+    const lines: DetectedLine[] = [
+      makeDetectedLine("line-0", 0, 81, 927, 252, 0.96),
+      makeDetectedLine("line-1", 756, 265, 54, 47, 0.99),
+      makeDetectedLine("line-2", 33, 349, 840, 57, 0.94),
+    ];
+
+    const result = mergeOrphanMarkLines(lines);
+    expect(result).toHaveLength(2);
+    expect(result[0].bbox).toEqual({ x: 0, y: 81, w: 927, h: 252 });
+    expect(result[0].score).toBe(0.99);
+    expect(result[1].bbox).toEqual({ x: 33, y: 349, w: 840, h: 57 });
+  });
+});
+
+describe("applyProportionalPadding and postprocessDbNetProbMap padding caps", () => {
+  it("caps proportional padding at MAX_PAD_X=32 and MAX_PAD_Y=18 after orphan merging", () => {
+    const lines: DetectedLine[] = [
+      makeDetectedLine("line-0", 40, 81, 800, 252, 0.96),
+      makeDetectedLine("line-1", 756, 265, 54, 47, 0.99),
+      makeDetectedLine("line-2", 50, 349, 780, 57, 0.94),
+    ];
+
+    const merged = mergeOrphanMarkLines(lines);
+    const padded = applyProportionalPadding(merged, 930, 474, 0.45, 0.28);
+
+    expect(padded).toHaveLength(2);
+    // Headline h=252 -> raw pad (113, 71) capped to (32, 18)
+    expect(padded[0].bbox).toEqual({
+      x: 40 - MAX_PAD_X,
+      y: 81 - MAX_PAD_Y,
+      w: 800 + MAX_PAD_X * 2,
+      h: 252 + MAX_PAD_Y * 2,
+    });
+    expect(padded[0].quad).toEqual(bboxToQuad(padded[0].bbox));
+
+    // Smaller second line h=57 -> px=round(57*0.45)=26 <= 32, py=round(57*0.28)=16 <= 18
+    expect(padded[1].bbox).toEqual({
+      x: 50 - 26,
+      y: 349 - 16,
+      w: 780 + 52,
+      h: 57 + 32,
+    });
+  });
+
+  it("caps padding at MAX_PAD_X and MAX_PAD_Y when postprocessDbNetProbMap is called directly", () => {
+    const probW = 300;
+    const probH = 300;
+    const origW = 1200;
+    const origH = 1200;
+    const probMap = new Float32Array(probW * probH);
+
+    // Tall centered block: orig x=[400..800], y=[400..600], unclipped h ~ 400
+    for (let y = 100; y <= 150; y++) {
+      for (let x = 100; x <= 200; x++) {
+        probMap[y * probW + x] = 0.95;
+      }
+    }
+
+    const unpadded = postprocessDbNetProbMap(probMap, probW, probH, origW, origH, {
+      unclipRatio: 1.5,
+      padXFrac: 0,
+      padYFrac: 0,
+    });
+    const padded = postprocessDbNetProbMap(probMap, probW, probH, origW, origH, {
+      unclipRatio: 1.5,
+      padXFrac: 0.5,
+      padYFrac: 0.5,
+    });
+
+    expect(unpadded).toHaveLength(1);
+    expect(padded).toHaveLength(1);
+    expect(unpadded[0].bbox.h).toBeGreaterThan(200);
+    expect(unpadded[0].bbox.x - padded[0].bbox.x).toBe(MAX_PAD_X);
+    expect(unpadded[0].bbox.y - padded[0].bbox.y).toBe(MAX_PAD_Y);
+    expect(padded[0].bbox.w - unpadded[0].bbox.w).toBe(MAX_PAD_X * 2);
+    expect(padded[0].bbox.h - unpadded[0].bbox.h).toBe(MAX_PAD_Y * 2);
+  });
+});
+
+describe("DETECTOR_PRESETS profile differentiation", () => {
+  it("produces visibly distinct bounding boxes and counts on page-mixed.png", async () => {
+    const detBytes = fs.readFileSync(
+      path.join(process.cwd(), "public/models/detector.onnx")
+    );
+    const imgPath = path.join(
+      process.cwd(),
+      "tests/fixtures/generated/page-mixed.png"
+    );
+    const { width, height, rgba } = decodePngFile(imgPath);
+    const session = await ort.InferenceSession.create(detBytes);
+
+    try {
+      const resultsByPreset = new Map<string, DetectedLine[]>();
+      for (const preset of DETECTOR_PRESETS) {
+        const lines = await detectLines(
+          session,
+          rgba,
+          width,
+          height,
+          preset.options
+        );
+        resultsByPreset.set(preset.id, lines);
+      }
+
+      const ftc = resultsByPreset.get("ftc-standard")!;
+      const khmer = resultsByPreset.get("khmer-coeng-safe")!;
+      const highRes = resultsByPreset.get("high-res-dense")!;
+      const tight = resultsByPreset.get("tight-split")!;
+
+      expect(ftc.length).toBe(5);
+      expect(khmer.length).toBe(4);
+      expect(highRes.length).toBe(4);
+      expect(tight.length).toBe(5);
+
+      // Khmer Coeng Safe expands line boxes compared to FTC Standard
+      expect(khmer[0].bbox.w).toBeGreaterThan(ftc[0].bbox.w);
+      expect(khmer[0].bbox.h).toBeGreaterThan(ftc[0].bbox.h);
+
+      // High-Res Dense has distinct padding from Khmer Coeng Safe
+      expect(highRes[0].bbox).not.toEqual(khmer[0].bbox);
+      expect(highRes[0].bbox.h).toBeGreaterThan(ftc[0].bbox.h);
+
+      // Tight Split produces more compact boxes than FTC Standard
+      expect(tight[0].bbox.w).toBeLessThan(ftc[0].bbox.w);
+      expect(tight[0].bbox.h).toBeLessThan(ftc[0].bbox.h);
+    } finally {
+      await session.release().catch(() => undefined);
+    }
+  }, 30_000);
 });
 
 describe("extractLineCrop and coordinate transforms", () => {

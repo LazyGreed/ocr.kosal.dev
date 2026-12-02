@@ -2,6 +2,7 @@ import * as ort from "onnxruntime-web";
 import type { DetectedLine } from "../types";
 import { buildDetectorTensor } from "../preprocessing/image";
 import {
+  applyProportionalPadding,
   postprocessDbNetProbMap,
   type ContourExtractionOptions,
 } from "./contours";
@@ -63,13 +64,23 @@ export async function detectLines(
         boxThresh: options.boxThresh ?? 0.5,
         minSize: options.minSize ?? 3,
         unclipRatio: options.unclipRatio ?? 3.0,
+        padXFrac: 0,
+        padYFrac: 0,
       }
     );
 
     const ordered = options.mergeOrphanMarks
       ? mergeOrphanMarkLines(detected)
       : sortLinesReadingOrder(detected);
-    return ordered.map((line, index) => ({
+
+    const padXFrac = options.padXFrac ?? 0;
+    const padYFrac = options.padYFrac ?? 0;
+    const padded =
+      padXFrac > 0 || padYFrac > 0
+        ? applyProportionalPadding(ordered, width, height, padXFrac, padYFrac)
+        : ordered;
+
+    return padded.map((line, index) => ({
       ...line,
       id: `line-${index}`,
     }));

@@ -175,6 +175,8 @@ async function handleRun(
         boxThresh: detectorOptions?.boxThresh ?? detCfg.det_db_box_thresh,
         minSize: detectorOptions?.minSize ?? detCfg.min_size,
         unclipRatio: detectorOptions?.unclipRatio ?? detCfg.det_db_unclip_ratio,
+        padXFrac: detectorOptions?.padXFrac ?? 0,
+        padYFrac: detectorOptions?.padYFrac ?? 0,
         mergeOrphanMarks: detectorOptions?.mergeOrphanMarks ?? false,
       });
     }

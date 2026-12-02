@@ -12,6 +12,8 @@ export interface ContourExtractionOptions {
   boxThresh?: number;
   minSize?: number;
   unclipRatio?: number;
+  padXFrac?: number;
+  padYFrac?: number;
 }
 
 // 8-connected clockwise offsets in image coordinates (x right, y down):
@@ -374,6 +376,54 @@ export function unclipContourToBBox(
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
+export const MAX_PAD_X = 32;
+export const MAX_PAD_Y = 18;
+
+function padBBox(
+  bbox: BBox,
+  origW: number,
+  origH: number,
+  padXFrac: number,
+  padYFrac: number
+): BBox {
+  if (padXFrac <= 0 && padYFrac <= 0) return bbox;
+  const px =
+    padXFrac > 0 ? Math.min(MAX_PAD_X, Math.round(bbox.h * padXFrac)) : 0;
+  const py =
+    padYFrac > 0 ? Math.min(MAX_PAD_Y, Math.round(bbox.h * padYFrac)) : 0;
+  const x0 = Math.max(0, bbox.x - px);
+  const y0 = Math.max(0, bbox.y - py);
+  const x1 = Math.min(origW, bbox.x + bbox.w + px);
+  const y1 = Math.min(origH, bbox.y + bbox.h + py);
+  if (x1 > x0 && y1 > y0) {
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  return bbox;
+}
+
+/**
+ * Expand detected line boxes proportionally to line height (capped at
+ * `MAX_PAD_X` / `MAX_PAD_Y`) and clamp to `[0, origW] x [0, origH]`.
+ */
+export function applyProportionalPadding(
+  lines: readonly DetectedLine[],
+  origW: number,
+  origH: number,
+  padXFrac: number,
+  padYFrac: number
+): DetectedLine[] {
+  if (padXFrac <= 0 && padYFrac <= 0) return [...lines];
+  return lines.map((line) => {
+    const padded = padBBox(line.bbox, origW, origH, padXFrac, padYFrac);
+    if (padded === line.bbox) return line;
+    return {
+      ...line,
+      bbox: padded,
+      quad: bboxToQuad(padded),
+    };
+  });
+}
+
 /**
  * Postprocess a DBNet probability map `[probH, probW]` into unclipped `DetectedLine`s
  * in original image space.
@@ -390,6 +440,8 @@ export function postprocessDbNetProbMap(
   const boxThresh = options.boxThresh ?? 0.5;
   const minSize = options.minSize ?? 3;
   const unclipRatio = options.unclipRatio ?? 3.0;
+  const padXFrac = options.padXFrac ?? 0;
+  const padYFrac = options.padYFrac ?? 0;
 
   const contours = findOuterContours(probMap, probW, probH, thresh);
   const scaleW = origW / probW;
@@ -439,10 +491,15 @@ export function postprocessDbNetProbMap(
     );
     if (!bbox) continue;
 
+    const finalBBox =
+      padXFrac > 0 || padYFrac > 0
+        ? padBBox(bbox, origW, origH, padXFrac, padYFrac)
+        : bbox;
+
     detected.push({
       id: `line-${idx++}`,
-      bbox,
-      quad: bboxToQuad(bbox),
+      bbox: finalBBox,
+      quad: bboxToQuad(finalBBox),
       score,
     });
   }
