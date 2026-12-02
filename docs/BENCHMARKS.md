@@ -23,10 +23,9 @@ Measured against the production `dist/` build served via `vite preview` in headl
 | PDF.js Runtime (`runtime/pdfjs/`) | 3.10 MiB | Worker, CMaps, and standard fonts |
 | HEIC WASM Runtime (`runtime/heic/`) | 3.49 MiB | Dynamically loaded `libheif.wasm` + JS wrapper |
 | `models/detector.onnx` | 2.32 MiB | DBNet line detector (Apache-2.0) |
-| `models/rec_v6.onnx` | 4.43 MiB | FTC V6 recognizer (local-only, excluded from git/public deploy) |
+| `models/rec_v6.onnx` | 4.43 MiB | FTC V6 recognizer (Apache-2.0, bundled in `public/models/`) |
 | `models/vocab_v3.json` + meta/manifest | 13.7 KiB | Vocabulary (509 tokens) + manifest |
-| **Total `dist/` on disk** | **130.76 MiB** | Includes local `rec_v6.onnx` and Vite-emitted `assets/ort-*.wasm` (28.15 MiB) |
-| **Public deploy `dist/` (without `rec_v6.onnx`)** | **126.33 MiB** | Size when restricted `rec_v6.onnx` is excluded |
+| **Total `dist/` on disk** | **130.76 MiB** | Includes `rec_v6.onnx` and Vite-emitted `assets/ort-*.wasm` (28.15 MiB) |
 
 ## Cold Initialization vs Warm Session Reuse (`numThreads = 4`)
 

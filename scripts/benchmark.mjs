@@ -290,10 +290,9 @@ Measured against the production \`dist/\` build served via \`vite preview\` in h
 | PDF.js Runtime (\`runtime/pdfjs/\`) | ${formatMiB(a.pdfjsRuntimeBytes)} | Worker, CMaps, and standard fonts |
 | HEIC WASM Runtime (\`runtime/heic/\`) | ${formatMiB(a.heicRuntimeBytes)} | Dynamically loaded \`libheif.wasm\` + JS wrapper |
 | \`models/detector.onnx\` | ${formatMiB(a.models.detectorBytes)} | DBNet line detector (Apache-2.0) |
-| \`models/rec_v6.onnx\` | ${formatMiB(a.models.recV6Bytes)} | FTC V6 recognizer (local-only, excluded from git/public deploy) |
+| \`models/rec_v6.onnx\` | ${formatMiB(a.models.recV6Bytes)} | FTC V6 recognizer (Apache-2.0, bundled in \`public/models/\`) |
 | \`models/vocab_v3.json\` + meta/manifest | ${formatKiB(a.models.vocabV3Bytes + a.models.recV6MetaBytes + a.models.manifestBytes)} | Vocabulary (509 tokens) + manifest |
-| **Total \`dist/\` on disk** | **${formatMiB(a.totalDistBytes)}** | Includes local \`rec_v6.onnx\` and Vite-emitted \`assets/ort-*.wasm\` (${formatMiB(a.viteBundledOrtWasmBytes)}) |
-| **Public deploy \`dist/\` (without \`rec_v6.onnx\`)** | **${formatMiB(a.totalDistWithoutRestrictedRecBytes)}** | Size when restricted \`rec_v6.onnx\` is excluded |
+| **Total \`dist/\` on disk** | **${formatMiB(a.totalDistBytes)}** | Includes \`rec_v6.onnx\` and Vite-emitted \`assets/ort-*.wasm\` (${formatMiB(a.viteBundledOrtWasmBytes)}) |
 
 ## Cold Initialization vs Warm Session Reuse (\`numThreads = ${t4.threads}\`)
 

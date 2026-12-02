@@ -65,11 +65,9 @@ export function PrivacyDialog({ open, onDismiss }: PrivacyDialogProps) {
             </li>
             <li className="border border-rules bg-paper-alt p-2.5 text-ink">
               <span className="font-mono font-semibold">rec_v6.onnx</span>:
-              Currently local-only and excluded from public weight distribution
-              until training font and corpus license review completes. Public
-              deployments without bundled weights support local{" "}
-              <span className="font-mono">.onnx</span> side-loading directly in
-              your browser.
+              FTC V6 recognizer weights trained on open fonts and public data,
+              licensed under <span className="font-mono">Apache-2.0</span>{" "}
+              (redistributable).
             </li>
           </ul>
         </section>

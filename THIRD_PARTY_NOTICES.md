@@ -10,7 +10,7 @@ and runtime libraries used by `ocr.kosal.dev`.
 | `fintech-ocr` inference architecture | `https://github.com/LazyGreed/fintech-ocr` | Apache-2.0 | Code ported under Apache-2.0 |
 | `detector.onnx` (DBNet line detector) | `mrrtmob/kiri-ocr` (Copyright 2026 Blizzer), bundled via `fintech-ocr` | Apache-2.0 | Redistributable (`sha256: 69d10a2f151e0561e7e6c948ff0207a5fb84789fa6a4591d1d08138e3d82f1f9`) |
 | `khnormal` Khmer character normalizer | `https://github.com/sillsdev/khmer-character-specification` (Copyright 2021-2024 SIL Global) | MIT | Redistributable (`src/engine/decoding/khnormal.ts`) |
-| FTC V6 recognizer weights (`rec_v6.onnx`) | Local export from `fintech-ocr/models/rec/v6/model.safetensors` | Unverified redistribution rights | **Excluded from git and public deployment** until training font and text-corpus redistribution rights are verified (`sha256: 284da32e50b923b18286efe2c72cee6b6423a99e793a005fa7f4896179edb9a6`) |
+| FTC V6 recognizer weights (`rec_v6.onnx`) | Local export from `fintech-ocr/models/rec/v6/model.safetensors` | Apache-2.0 | Redistributable (trained on open fonts and public data; bundled at `public/models/rec_v6.onnx`, `sha256: 284da32e50b923b18286efe2c72cee6b6423a99e793a005fa7f4896179edb9a6`) |
 
 ## Self-Hosted Fonts (`public/fonts/`)
 

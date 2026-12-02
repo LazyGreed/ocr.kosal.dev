@@ -94,7 +94,7 @@ function updateDocumentPage(
   let changed = false;
   const documents = state.documents.map((doc) => {
     if (doc.id !== docId) return doc;
-    changed = true;
+    const hadPage = Boolean(doc.pages[pageIndex]);
     const existing =
       doc.pages[pageIndex] ??
       createDefaultPageState(
@@ -105,6 +105,8 @@ function updateDocumentPage(
           : `Page ${pageIndex + 1}`
       );
     const nextPage = updater(existing, doc);
+    if (hadPage && nextPage === existing) return doc;
+    changed = true;
     return {
       ...doc,
       pages: {
@@ -372,12 +374,21 @@ export function workspaceReducer(
       };
 
     case "SET_FRAME_METADATA":
-      return updateDocumentPage(state, action.docId, action.pageIndex, (page) => ({
-        ...page,
-        width: action.width,
-        height: action.height,
-        label: action.label,
-      }));
+      return updateDocumentPage(state, action.docId, action.pageIndex, (page) => {
+        if (
+          page.width === action.width &&
+          page.height === action.height &&
+          page.label === action.label
+        ) {
+          return page;
+        }
+        return {
+          ...page,
+          width: action.width,
+          height: action.height,
+          label: action.label,
+        };
+      });
 
     case "ROTATE_PAGE":
       return updateDocumentPage(state, action.docId, action.pageIndex, (page) => ({

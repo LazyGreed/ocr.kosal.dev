@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 
-const RESTRICTED_BASENAMES = new Set(["rec_v6.onnx"]);
+const RESTRICTED_BASENAMES = new Set();
 const RESTRICTED_EXTENSIONS = new Set([".safetensors", ".pt", ".pth", ".ckpt"]);
 
 function runGit(args) {
@@ -24,11 +24,11 @@ const staged = runGit(["diff", "--cached", "--name-only"]).split("\n").filter(Bo
 const violations = Array.from(new Set([...tracked, ...staged])).filter(isRestricted);
 
 if (violations.length > 0) {
-  console.error("Restricted model weights must not be tracked or staged:");
+  console.error("Raw training checkpoints must not be tracked or staged:");
   for (const file of violations) {
     console.error(`  - ${file}`);
   }
   process.exit(1);
 }
 
-console.log("OK: no restricted model weights are tracked or staged.");
+console.log("OK: no raw training checkpoints are tracked or staged.");

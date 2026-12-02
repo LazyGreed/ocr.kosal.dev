@@ -10,9 +10,9 @@
       "notice": "DBNet line detector from kiri-ocr (Apache-2.0)."
     },
     "rec_v6": {
-      "license": "local-only",
-      "redistributable": false,
-      "notice": "Local-only unverified redistribution. Excluded via .gitignore and scripts/check-no-restricted-weights.mjs."
+      "license": "Apache-2.0",
+      "redistributable": true,
+      "notice": "FTC V6 recognizer weights (C4b+FTZ), trained on open fonts and public data without citation requirement; distributed under Apache-2.0."
     }
   },
   "export": {
@@ -182,8 +182,8 @@
       "url": "/models/rec_v6.onnx",
       "bytes": 4648470,
       "sha256": "284da32e50b923b18286efe2c72cee6b6423a99e793a005fa7f4896179edb9a6",
-      "redistributable": false,
-      "license": "local-only-unverified-redistribution"
+      "redistributable": true,
+      "license": "Apache-2.0"
     },
     "vocab_v3": {
       "file": "vocab_v3.json",

@@ -257,7 +257,7 @@ def main() -> int:
     artifacts = {}
     for key, path, redistributable, lic in (
         ("detector", DEST_DET_ONNX, True, "Apache-2.0"),
-        ("rec_v6", DEST_REC_ONNX, False, "local-only-unverified-redistribution"),
+        ("rec_v6", DEST_REC_ONNX, True, "Apache-2.0"),
         ("vocab_v3", DEST_VOCAB, True, "project-vocab"),
         ("rec_v6_meta", DEST_REC_META, True, "project-metadata"),
     ):
@@ -283,11 +283,11 @@ def main() -> int:
                 "notice": "DBNet line detector from kiri-ocr (Apache-2.0).",
             },
             "rec_v6": {
-                "license": "local-only",
-                "redistributable": False,
+                "license": "Apache-2.0",
+                "redistributable": True,
                 "notice": (
-                    "Local-only unverified redistribution. Excluded via .gitignore and "
-                    "scripts/check-no-restricted-weights.mjs."
+                    "FTC V6 recognizer weights (C4b+FTZ), trained on open fonts "
+                    "and public data without citation requirement; distributed under Apache-2.0."
                 ),
             },
         },

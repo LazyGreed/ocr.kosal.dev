@@ -13,9 +13,9 @@ Private, client-side Khmer and English OCR web workbench powered by DBNet line d
 
 ## Licensing Gate Notice
 
-- Application code (`ocr.kosal.dev` and `fintech-ocr` inference ports) and `detector.onnx` (`kiri-ocr`) are licensed under **Apache-2.0**.
-- `rec_v6.onnx` and upstream `.safetensors` checkpoints are **NOT** tracked in git or publicly distributed while training font and text-corpus redistribution rights are under review.
-- `scripts/check-no-restricted-weights.mjs` and `.gitignore` enforce this boundary. When `rec_v6.onnx` is absent on a public host, the app lets users side-load a local `rec_v6.onnx` file directly in-browser.
+- Application code (`ocr.kosal.dev` and `fintech-ocr` inference ports), `detector.onnx` (`kiri-ocr`), and `rec_v6.onnx` (`FTC V6`, trained on open fonts and public data without citation requirement) are distributed under **Apache-2.0**.
+- Raw upstream checkpoints (`*.safetensors`, `*.pt`, `*.pth`, `*.ckpt`) stay excluded from git and deployment via `.gitignore` and `scripts/check-no-restricted-weights.mjs`.
+- `public/models/rec_v6.onnx` is bundled in the repository for out-of-the-box browser inference, while optional local `.onnx` side-loading remains available in-browser for custom recognizer weights.
 
 ## Local Setup
 
@@ -44,7 +44,7 @@ node scripts/check-no-restricted-weights.mjs
 # TypeScript typecheck
 pnpm lint
 
-# Unit & Node ONNX parity suite (parity-node.test.ts requires local rec_v6.onnx)
+# Unit & Node ONNX parity suite
 OMP_NUM_THREADS=4 pnpm vitest run
 
 # Production build
