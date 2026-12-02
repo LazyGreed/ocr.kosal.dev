@@ -227,6 +227,15 @@ export function App() {
     return ocrClientRef.current;
   }, []);
 
+  const requestedThreads = useMemo(() => {
+    if (typeof window === "undefined") return undefined;
+    const raw = new URLSearchParams(window.location.search).get("threads");
+    if (!raw) return undefined;
+    const parsed = Number.parseInt(raw, 10);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 8) return undefined;
+    return parsed;
+  }, []);
+
   const ensureEngineReady = useCallback(
     async (
       preferredProvider: ExecutionProvider = state.executionProvider,
@@ -250,10 +259,18 @@ export function App() {
       });
 
       try {
+        performance.mark?.("ocr:init-start");
         const status = await client.init({
           preferredProvider,
           recModelOverride: bufferToUse,
+          numThreads: requestedThreads,
         });
+        performance.mark?.("ocr:init-end");
+        try {
+          performance.measure?.("ocr:init", "ocr:init-start", "ocr:init-end");
+        } catch {
+          // Ignore environments without full User Timing API
+        }
         dispatch({ type: "SET_ENGINE_STATUS", status });
         return client;
       } catch (err) {
@@ -276,7 +293,12 @@ export function App() {
         throw err;
       }
     },
-    [getOrCreateClient, state.engineStatus, state.executionProvider]
+    [
+      getOrCreateClient,
+      requestedThreads,
+      state.engineStatus,
+      state.executionProvider,
+    ]
   );
 
   const loadFiles = useCallback(
@@ -423,6 +445,9 @@ export function App() {
           label: entry.frame.label,
         });
 
+        let detectMarked = false;
+        let recStartMarked = false;
+        performance.mark?.("ocr:page-start");
         const result = await client.runOcr(
           entry.frame.rgba,
           entry.frame.width,
@@ -431,6 +456,44 @@ export function App() {
             mode: state.mode,
             signal,
             onProgress: (event) => {
+              if (!detectMarked && event.stage === "detecting") {
+                detectMarked = true;
+                performance.mark?.("ocr:detect-start");
+              }
+              if (!recStartMarked && event.stage === "recognizing") {
+                recStartMarked = true;
+                performance.mark?.("ocr:rec-start");
+                if (detectMarked) {
+                  try {
+                    performance.measure?.(
+                      "ocr:detect",
+                      "ocr:detect-start",
+                      "ocr:rec-start"
+                    );
+                  } catch {
+                    // Ignore missing mark
+                  }
+                }
+              }
+              if (event.stage === "complete") {
+                performance.mark?.("ocr:page-end");
+                try {
+                  if (recStartMarked) {
+                    performance.measure?.(
+                      "ocr:recognize",
+                      "ocr:rec-start",
+                      "ocr:page-end"
+                    );
+                  }
+                  performance.measure?.(
+                    "ocr:page",
+                    "ocr:page-start",
+                    "ocr:page-end"
+                  );
+                } catch {
+                  // Ignore missing mark
+                }
+              }
               dispatch({
                 type: "PAGE_OCR_PROGRESS",
                 docId: doc.id,
@@ -866,7 +929,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => setLoadError(null)}
-                    className="font-mono underline"
+                    className="inline-flex min-h-11 items-center font-mono underline md:min-h-0"
                   >
                     Dismiss
                   </button>

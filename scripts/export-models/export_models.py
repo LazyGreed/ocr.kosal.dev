@@ -16,7 +16,7 @@ from pathlib import Path
 import shutil
 import sys
 
-UPSTREAM_ROOT = Path("/home/k/OCR/fintech-ocr")
+UPSTREAM_ROOT = Path(os.environ.get("FINTECH_OCR_ROOT", "/home/k/OCR/fintech-ocr"))
 if str(UPSTREAM_ROOT) not in sys.path:
     sys.path.insert(0, str(UPSTREAM_ROOT))
 
@@ -47,6 +47,16 @@ DEST_MANIFEST = MODELS_DIR / "manifest.json"
 PARITY_WIDTHS = (256, 640, 1280)
 PARITY_RTOL = 1e-3
 PARITY_ATOL = 1e-4
+
+
+def sanitize_upstream_path(path: Path | str, upstream_root: Path = UPSTREAM_ROOT) -> str:
+    resolved = Path(path).resolve()
+    root = upstream_root.resolve()
+    try:
+        rel = resolved.relative_to(root)
+        return f"fintech-ocr/{rel.as_posix()}"
+    except ValueError:
+        return Path(path).name
 
 
 def sha256_and_size(path: Path) -> tuple[str, int]:
@@ -265,7 +275,7 @@ def main() -> int:
         "schema_version": 1,
         "bundle_version": "2026.12.02-v6",
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "source_checkpoint": str(resolved_model_path),
+        "source_checkpoint": sanitize_upstream_path(resolved_model_path),
         "licensing": {
             "detector": {
                 "license": "Apache-2.0",

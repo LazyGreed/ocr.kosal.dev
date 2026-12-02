@@ -19,13 +19,14 @@ export interface SessionInitOptions {
   wasmBaseUrl?: string;
   preferredProvider?: ExecutionProvider;
   recModelOverride?: ArrayBuffer | Uint8Array;
+  numThreads?: number;
 }
 
 /**
  * Configure ONNX Runtime Web WASM paths and thread count safely for the
  * current execution context (cross-origin isolated vs unisolated).
  */
-export function configureOrtEnv(wasmBaseUrl?: string): void {
+export function configureOrtEnv(wasmBaseUrl?: string, numThreads?: number): void {
   const defaultPrefix =
     typeof self !== "undefined" && self.location?.origin
       ? `${self.location.origin}/runtime/ort/`
@@ -41,7 +42,13 @@ export function configureOrtEnv(wasmBaseUrl?: string): void {
     typeof navigator !== "undefined" && navigator.hardwareConcurrency
       ? navigator.hardwareConcurrency
       : 4;
-  ort.env.wasm.numThreads = isIsolated ? Math.min(Math.max(1, hwThreads), 8) : 1;
+  const requestedThreads =
+    numThreads !== undefined && Number.isFinite(numThreads) && numThreads >= 1
+      ? Math.trunc(numThreads)
+      : hwThreads;
+  ort.env.wasm.numThreads = isIsolated
+    ? Math.min(Math.max(1, requestedThreads), 8)
+    : 1;
 }
 
 /**
@@ -148,7 +155,7 @@ export class OcrSessionManager {
     this.error = undefined;
 
     try {
-      configureOrtEnv(options.wasmBaseUrl);
+      configureOrtEnv(options.wasmBaseUrl, options.numThreads);
       this.webgpuSupported = await probeWebGpu();
       const preferred: ExecutionProvider = options.preferredProvider ?? "wasm";
 

@@ -51,7 +51,7 @@ export function Header({
         <div className="flex items-center gap-3">
           <a
             href="/"
-            className="inline-flex min-h-10 items-baseline gap-1 font-sans text-xl font-bold tracking-tight text-ink no-underline"
+            className="inline-flex min-h-11 items-center gap-1 font-sans text-xl font-bold tracking-tight text-ink no-underline md:min-h-10"
           >
             <span>OCR</span>
             <span className="font-serif italic font-normal text-cobalt-deep">
@@ -190,7 +190,7 @@ export function Header({
                     setMobileMenuOpen(false);
                   }}
                   aria-pressed={executionProvider === "wasm"}
-                  className={`min-h-9 border px-2.5 font-mono text-xs ${
+                  className={`min-h-11 border px-2.5 font-mono text-xs ${
                     executionProvider === "wasm"
                       ? "border-ink bg-ink text-paper"
                       : "border-rules bg-paper-alt text-ink"
@@ -209,7 +209,7 @@ export function Header({
                     setMobileMenuOpen(false);
                   }}
                   aria-pressed={executionProvider === "webgpu"}
-                  className={`min-h-9 border px-2.5 font-mono text-xs disabled:opacity-50 ${
+                  className={`min-h-11 border px-2.5 font-mono text-xs disabled:opacity-50 ${
                     executionProvider === "webgpu"
                       ? "border-ink bg-ink text-paper"
                       : "border-rules bg-paper-alt text-ink"

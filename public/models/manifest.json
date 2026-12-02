@@ -2,7 +2,7 @@
   "schema_version": 1,
   "bundle_version": "2026.12.02-v6",
   "generated_at": "2026-12-02T05:06:42.785230+00:00",
-  "source_checkpoint": "/home/k/OCR/fintech-ocr/models/rec/v6/model.safetensors",
+  "source_checkpoint": "fintech-ocr/models/rec/v6/model.safetensors",
   "licensing": {
     "detector": {
       "license": "Apache-2.0",

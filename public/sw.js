@@ -17,9 +17,15 @@ function isModelPath(pathname) {
 }
 
 async function matchActiveCache(request) {
-  const modelMatch = await caches.match(request, { cacheName: MODEL_CACHE });
+  const modelMatch = await caches.match(request, {
+    cacheName: MODEL_CACHE,
+    ignoreVary: true,
+  });
   if (modelMatch) return modelMatch;
-  return caches.match(request, { cacheName: APP_CACHE });
+  return caches.match(request, {
+    cacheName: APP_CACHE,
+    ignoreVary: true,
+  });
 }
 
 self.addEventListener("install", (event) => {

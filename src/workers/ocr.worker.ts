@@ -52,6 +52,21 @@ function makeCancelledError(): OcrCancelledError {
   return new OcrCancelledError("OCR job cancelled");
 }
 
+function yieldToEventLoop(): Promise<void> {
+  if (typeof MessageChannel !== "undefined") {
+    return new Promise<void>((resolve) => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => {
+        channel.port1.close();
+        channel.port2.close();
+        resolve();
+      };
+      channel.port2.postMessage(null);
+    });
+  }
+  return new Promise<void>((resolve) => setTimeout(resolve, 0));
+}
+
 async function handleRun(
   req: Extract<WorkerRequest, { type: "run" }>
 ): Promise<void> {
@@ -211,6 +226,11 @@ async function handleRun(
         message: `Recognized ${i + 1} / ${totalLines} lines`,
         partialLine: nonEmpty ? recognized : undefined,
       });
+
+      // Yield to the worker macrotask queue so incoming cancel messages are delivered mid-job
+      if (i + 1 < totalLines) {
+        await yieldToEventLoop();
+      }
     }
 
     const elapsedMs = performance.now() - startedAt;

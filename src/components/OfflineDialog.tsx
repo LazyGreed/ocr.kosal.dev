@@ -69,7 +69,7 @@ export function OfflineDialog({
               type="button"
               onClick={() => void onRefresh()}
               disabled={loading}
-              className="min-h-9 border border-rules bg-paper px-3 py-1.5 font-mono text-xs text-ink transition-colors hover:border-ink disabled:opacity-50"
+              className="min-h-11 border border-rules bg-paper px-3 py-1.5 font-mono text-xs text-ink transition-colors hover:border-ink disabled:opacity-50 md:min-h-9"
             >
               Recheck
             </button>
@@ -159,7 +159,7 @@ export function OfflineDialog({
               type="button"
               onClick={() => setShowAssetDetails((prev) => !prev)}
               aria-expanded={showAssetDetails}
-              className="font-mono text-xs text-cobalt-deep underline-offset-2 hover:underline"
+              className="inline-flex min-h-11 items-center font-mono text-xs text-cobalt-deep underline-offset-2 hover:underline md:min-h-0"
             >
               {showAssetDetails
                 ? "Hide asset inventory"
@@ -210,7 +210,7 @@ export function OfflineDialog({
             type="button"
             onClick={() => void onClearCache()}
             disabled={loading || !status?.supported}
-            className="min-h-10 border border-rules bg-paper px-3.5 py-2 text-sm font-medium text-danger transition-colors hover:border-danger disabled:opacity-50"
+            className="min-h-11 border border-rules bg-paper px-3.5 py-2 text-sm font-medium text-danger transition-colors hover:border-danger disabled:opacity-50 md:min-h-10"
           >
             Clear Offline Cache
           </button>
@@ -218,7 +218,7 @@ export function OfflineDialog({
             <button
               type="button"
               onClick={onDismiss}
-              className="min-h-10 border border-rules bg-paper px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-paper-alt"
+              className="min-h-11 border border-rules bg-paper px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-paper-alt md:min-h-10"
             >
               Close
             </button>
@@ -226,7 +226,7 @@ export function OfflineDialog({
               type="button"
               onClick={() => void onProvision()}
               disabled={loading || !status?.supported}
-              className="min-h-10 border border-ink bg-ink px-4 py-2 text-sm font-medium text-paper transition-colors hover:border-cobalt-deep hover:bg-cobalt-deep disabled:opacity-50"
+              className="min-h-11 border border-ink bg-ink px-4 py-2 text-sm font-medium text-paper transition-colors hover:border-cobalt-deep hover:bg-cobalt-deep disabled:opacity-50 md:min-h-10"
             >
               {loading && provisionProgress
                 ? "Downloading..."

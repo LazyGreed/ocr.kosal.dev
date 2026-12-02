@@ -369,7 +369,7 @@ export function DocumentCanvas({
           return (
             <div
               key={doc.id}
-              className={`flex min-h-9 shrink-0 items-center border ${
+              className={`flex min-h-11 shrink-0 items-center border md:min-h-9 ${
                 isActive
                   ? "border-ink bg-paper text-ink"
                   : "border-rules bg-paper-alt text-graphite hover:text-ink"
@@ -378,7 +378,7 @@ export function DocumentCanvas({
               <button
                 type="button"
                 onClick={() => onSelectDocument(doc.id)}
-                className="max-w-44 truncate px-2.5 py-1 text-left text-xs font-medium"
+                className="min-h-11 max-w-44 truncate px-2.5 py-1 text-left text-xs font-medium md:min-h-9"
                 title={doc.name}
               >
                 {doc.name}
@@ -387,7 +387,7 @@ export function DocumentCanvas({
                 type="button"
                 onClick={() => onRemoveDocument(doc.id)}
                 aria-label={`Remove ${doc.name}`}
-                className="inline-flex h-full min-w-8 items-center justify-center border-l border-rules px-1.5 text-graphite hover:text-danger"
+                className="inline-flex h-full min-h-11 min-w-11 items-center justify-center border-l border-rules px-1.5 text-graphite hover:text-danger md:min-h-9 md:min-w-8"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -398,7 +398,7 @@ export function DocumentCanvas({
         <button
           type="button"
           onClick={() => addFileInputRef.current?.click()}
-          className="ml-auto inline-flex min-h-9 shrink-0 items-center gap-1.5 border border-rules bg-paper px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-ink"
+          className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 border border-rules bg-paper px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-ink md:min-h-9"
         >
           <FilePlus className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Add Files</span>
@@ -429,7 +429,7 @@ export function DocumentCanvas({
               setManualScale(Math.max(0.15, effectiveScale / 1.2));
             }}
             aria-label="Zoom out"
-            className="inline-flex min-h-9 min-w-9 items-center justify-center border border-rules bg-paper-alt px-2 text-ink hover:border-ink"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center border border-rules bg-paper-alt px-2 text-ink hover:border-ink md:min-h-9 md:min-w-9"
           >
             <ZoomOut className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -437,7 +437,7 @@ export function DocumentCanvas({
             type="button"
             onClick={() => setZoomMode("fit")}
             aria-pressed={zoomMode === "fit"}
-            className={`inline-flex min-h-9 items-center gap-1 border px-2.5 font-mono text-xs ${
+            className={`inline-flex min-h-11 items-center gap-1 border px-2.5 font-mono text-xs md:min-h-9 ${
               zoomMode === "fit"
                 ? "border-ink bg-ink text-paper"
                 : "border-rules bg-paper-alt text-ink hover:border-ink"
@@ -453,7 +453,7 @@ export function DocumentCanvas({
               setManualScale(1);
             }}
             aria-pressed={zoomMode === "manual" && Math.abs(manualScale - 1) < 0.01}
-            className={`min-h-9 border px-2.5 font-mono text-xs ${
+            className={`min-h-11 border px-2.5 font-mono text-xs md:min-h-9 ${
               zoomMode === "manual" && Math.abs(manualScale - 1) < 0.01
                 ? "border-ink bg-ink text-paper"
                 : "border-rules bg-paper-alt text-ink hover:border-ink"
@@ -468,7 +468,7 @@ export function DocumentCanvas({
               setManualScale(Math.min(5, effectiveScale * 1.2));
             }}
             aria-label="Zoom in"
-            className="inline-flex min-h-9 min-w-9 items-center justify-center border border-rules bg-paper-alt px-2 text-ink hover:border-ink"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center border border-rules bg-paper-alt px-2 text-ink hover:border-ink md:min-h-9 md:min-w-9"
           >
             <ZoomIn className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -480,7 +480,7 @@ export function DocumentCanvas({
             type="button"
             onClick={onRotatePage}
             aria-label="Rotate page 90 degrees"
-            className="inline-flex min-h-9 items-center gap-1 border border-rules bg-paper-alt px-2.5 font-mono text-xs text-ink hover:border-ink"
+            className="inline-flex min-h-11 items-center gap-1 border border-rules bg-paper-alt px-2.5 font-mono text-xs text-ink hover:border-ink md:min-h-9"
           >
             <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{rotation}°</span>
@@ -493,7 +493,7 @@ export function DocumentCanvas({
             type="button"
             onClick={onToggleOverlay}
             aria-pressed={showOverlay}
-            className="inline-flex min-h-9 items-center gap-1.5 border border-rules bg-paper-alt px-2.5 text-xs font-medium text-ink hover:border-ink"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-rules bg-paper-alt px-2.5 text-xs font-medium text-ink hover:border-ink md:min-h-9"
           >
             {showOverlay ? (
               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
@@ -508,7 +508,7 @@ export function DocumentCanvas({
             onClick={onToggleDrawLineMode}
             aria-pressed={drawLineMode}
             disabled={!frameEntry || busyOcr}
-            className={`inline-flex min-h-9 items-center gap-1.5 border px-2.5 text-xs font-medium disabled:opacity-50 ${
+            className={`inline-flex min-h-11 items-center gap-1.5 border px-2.5 text-xs font-medium disabled:opacity-50 md:min-h-9 ${
               drawLineMode
                 ? "border-cobalt bg-cobalt text-paper"
                 : "border-rules bg-paper-alt text-ink hover:border-ink"
@@ -525,7 +525,7 @@ export function DocumentCanvas({
                 onClick={onRerecognizeSelectedLine}
                 disabled={busyOcr}
                 aria-label="Re-recognize selected line"
-                className="inline-flex min-h-9 items-center gap-1 border border-rules bg-paper-alt px-2.5 text-xs font-medium text-ink hover:border-ink disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1 border border-rules bg-paper-alt px-2.5 text-xs font-medium text-ink hover:border-ink disabled:opacity-50 md:min-h-9"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Re-run Line</span>
@@ -535,7 +535,7 @@ export function DocumentCanvas({
                 onClick={onDeleteSelectedLine}
                 disabled={busyOcr}
                 aria-label="Delete selected line"
-                className="inline-flex min-h-9 items-center gap-1 border border-rules bg-paper-alt px-2.5 text-xs font-medium text-danger hover:border-danger disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1 border border-rules bg-paper-alt px-2.5 text-xs font-medium text-danger hover:border-danger disabled:opacity-50 md:min-h-9"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Delete</span>
@@ -554,7 +554,7 @@ export function DocumentCanvas({
               disabled={activePageIndex <= 0}
               onClick={() => onSelectPage(activePageIndex - 1)}
               aria-label={`Previous ${unitLabel.toLowerCase()}`}
-              className="inline-flex min-h-9 min-w-9 items-center justify-center border border-rules bg-paper text-ink hover:border-ink disabled:opacity-40"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center border border-rules bg-paper text-ink hover:border-ink disabled:opacity-40 md:min-h-9 md:min-w-9"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -566,7 +566,7 @@ export function DocumentCanvas({
               disabled={activePageIndex >= activeDoc.pageCount - 1}
               onClick={() => onSelectPage(activePageIndex + 1)}
               aria-label={`Next ${unitLabel.toLowerCase()}`}
-              className="inline-flex min-h-9 min-w-9 items-center justify-center border border-rules bg-paper text-ink hover:border-ink disabled:opacity-40"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center border border-rules bg-paper text-ink hover:border-ink disabled:opacity-40 md:min-h-9 md:min-w-9"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -597,11 +597,11 @@ export function DocumentCanvas({
                 max={activeDoc.pageCount}
                 value={pageJumpInput}
                 onChange={(e) => setPageJumpInput(e.target.value)}
-                className="min-h-9 w-16 border border-rules bg-paper px-2 font-mono text-xs tabular-nums text-ink"
+                className="min-h-11 w-16 border border-rules bg-paper px-2 font-mono text-xs tabular-nums text-ink md:min-h-9"
               />
               <button
                 type="submit"
-                className="min-h-9 border border-rules bg-paper px-2.5 font-mono text-xs text-ink hover:border-ink"
+                className="min-h-11 border border-rules bg-paper px-2.5 font-mono text-xs text-ink hover:border-ink md:min-h-9"
               >
                 Go
               </button>
@@ -611,7 +611,7 @@ export function DocumentCanvas({
               <button
                 type="button"
                 onClick={onOpenPageRange}
-                className="min-h-9 border border-rules bg-paper px-2.5 font-mono text-xs text-cobalt-deep hover:border-ink"
+                className="min-h-11 border border-rules bg-paper px-2.5 font-mono text-xs text-cobalt-deep hover:border-ink md:min-h-9"
               >
                 Pages...
               </button>

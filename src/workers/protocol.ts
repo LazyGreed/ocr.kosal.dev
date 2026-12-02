@@ -14,6 +14,7 @@ export interface WorkerInitOptions {
   manifestUrl?: string;
   baseUrl?: string;
   wasmBaseUrl?: string;
+  numThreads?: number;
 }
 
 export type WorkerRequest =

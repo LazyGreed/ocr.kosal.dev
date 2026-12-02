@@ -17,7 +17,7 @@ import subprocess
 import sys
 from typing import Any
 
-UPSTREAM_ROOT = Path("/home/k/OCR/fintech-ocr")
+UPSTREAM_ROOT = Path(os.environ.get("FINTECH_OCR_ROOT", "/home/k/OCR/fintech-ocr"))
 if str(UPSTREAM_ROOT) not in sys.path:
     sys.path.insert(0, str(UPSTREAM_ROOT))
 
@@ -47,13 +47,23 @@ REC_ONNX = REPO_ROOT / "public" / "models" / "rec_v6.onnx"
 REC_VOCAB = REPO_ROOT / "public" / "models" / "vocab_v3.json"
 DET_ONNX = REPO_ROOT / "public" / "models" / "detector.onnx"
 
-KHMER_FONT_PATH = Path("/home/k/OCR/fintech-ocr/fonts/khmer/KhmerOS.ttf")
+KHMER_FONT_PATH = UPSTREAM_ROOT / "fonts" / "khmer" / "KhmerOS.ttf"
 if not KHMER_FONT_PATH.exists():
     KHMER_FONT_PATH = Path("/usr/share/fonts/noto/NotoSansKhmer-Regular.ttf")
 
 LATIN_FONT_PATH = Path("/usr/share/fonts/noto/NotoSans-Regular.ttf")
 if not LATIN_FONT_PATH.exists():
     LATIN_FONT_PATH = Path("/usr/share/fonts/TTF/DejaVuSans.ttf")
+
+
+def sanitize_upstream_path(path: Path | str, upstream_root: Path = UPSTREAM_ROOT) -> str:
+    resolved = Path(path).resolve()
+    root = upstream_root.resolve()
+    try:
+        rel = resolved.relative_to(root)
+        return f"fintech-ocr/{rel.as_posix()}"
+    except ValueError:
+        return Path(path).name
 
 
 def sha256_file(path: Path) -> str:
@@ -714,7 +724,7 @@ def main() -> int:
 
     golden = {
         "schema_version": 1,
-        "rec_checkpoint": str(REC_CHECKPOINT),
+        "rec_checkpoint": sanitize_upstream_path(REC_CHECKPOINT),
         "rec_onnx": str(REC_ONNX.relative_to(REPO_ROOT)),
         "detector_onnx": str(DET_ONNX.relative_to(REPO_ROOT)),
         "detector_params": {

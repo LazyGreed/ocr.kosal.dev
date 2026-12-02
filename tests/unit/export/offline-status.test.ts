@@ -107,6 +107,7 @@ describe("Offline cache verification and status", () => {
 
   async function setupFixtureServer(opts?: {
     rec404?: boolean;
+    detector404?: boolean;
     corruptDetector?: boolean;
   }): Promise<void> {
     const detectorBytes = new TextEncoder().encode("detector-onnx-bytes");
@@ -172,6 +173,9 @@ describe("Offline cache verification and status", () => {
         return new Response(html, { status: 200 });
       }
       if (url === "/models/detector.onnx") {
+        if (opts?.detector404) {
+          return new Response("Not Found", { status: 404 });
+        }
         const body = opts?.corruptDetector
           ? new TextEncoder().encode("tampered-detector")
           : detectorBytes;
@@ -223,7 +227,7 @@ describe("Offline cache verification and status", () => {
     expect(status.recWeightsAvailable).toBe(true);
   });
 
-  it("never sets offlineReady=true and does not promote model cache when rec_v6.onnx returns 404", async () => {
+  it("commits verified redistributable model artifacts while keeping recWeightsAvailable=false and offlineReady=false when rec_v6.onnx returns 404", async () => {
     await setupFixtureServer({ rec404: true });
 
     const result = await provisionOfflineBundle();
@@ -233,7 +237,37 @@ describe("Offline cache verification and status", () => {
     expect(result.missingAssets).toContain("/models/rec_v6.onnx");
     expect(result.error).toContain("/models/rec_v6.onnx");
 
-    // Atomic swap did NOT promote partial model cache
+    // Redistributable model artifacts are still committed and verified
+    expect(await cacheStorage.has(MODEL_CACHE_NAME)).toBe(true);
+    for (const url of [
+      "/models/manifest.json",
+      "/models/detector.onnx",
+      "/models/vocab_v3.json",
+      "/models/rec_v6_meta.json",
+    ]) {
+      const hit = await cacheStorage.match(url, { cacheName: MODEL_CACHE_NAME });
+      expect(hit).toBeDefined();
+    }
+    expect(
+      await cacheStorage.match("/models/rec_v6.onnx", {
+        cacheName: MODEL_CACHE_NAME,
+      })
+    ).toBeUndefined();
+
+    const status = await getOfflineStatus();
+    expect(status.offlineReady).toBe(false);
+    expect(status.recWeightsAvailable).toBe(false);
+    expect(status.missingAssets).toEqual(["/models/rec_v6.onnx"]);
+  });
+
+  it("aborts atomic model cache swap when a redistributable model artifact returns 404", async () => {
+    await setupFixtureServer({ detector404: true });
+
+    const result = await provisionOfflineBundle();
+
+    expect(result.offlineReady).toBe(false);
+    expect(result.missingAssets).toContain("/models/detector.onnx");
+    expect(result.error).toContain("/models/detector.onnx");
     expect(await cacheStorage.has(MODEL_CACHE_NAME)).toBe(false);
   });
 

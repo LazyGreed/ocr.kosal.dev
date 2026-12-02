@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "rec_checkpoint": "/home/k/OCR/fintech-ocr/models/rec/v6/model.safetensors",
+  "rec_checkpoint": "fintech-ocr/models/rec/v6/model.safetensors",
   "rec_onnx": "public/models/rec_v6.onnx",
   "detector_onnx": "public/models/detector.onnx",
   "detector_params": {

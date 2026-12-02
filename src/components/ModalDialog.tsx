@@ -137,7 +137,7 @@ export function ModalDialog({
                 }
               }}
               aria-label={`Close ${title}`}
-              className="inline-flex min-h-9 min-w-9 items-center justify-center border border-rules bg-paper px-2 text-graphite transition-colors hover:border-ink hover:text-ink"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center border border-rules bg-paper px-2 text-graphite transition-colors hover:border-ink hover:text-ink md:min-h-9 md:min-w-9"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

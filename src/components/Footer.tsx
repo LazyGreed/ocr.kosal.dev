@@ -16,7 +16,7 @@ export function Footer({ onOpenPrivacy }: FooterProps) {
             href="https://kosal.dev"
             target="_blank"
             rel="noopener noreferrer"
-            className="transition-colors hover:text-ink"
+            className="inline-flex min-h-11 items-center transition-colors hover:text-ink md:min-h-0"
           >
             kosal.dev
           </a>
@@ -24,7 +24,7 @@ export function Footer({ onOpenPrivacy }: FooterProps) {
             href="https://github.com/LazyGreed/fintech-ocr"
             target="_blank"
             rel="noopener noreferrer"
-            className="transition-colors hover:text-ink"
+            className="inline-flex min-h-11 items-center transition-colors hover:text-ink md:min-h-0"
           >
             fintech-ocr
           </a>
@@ -32,14 +32,14 @@ export function Footer({ onOpenPrivacy }: FooterProps) {
             href="https://github.com/LazyGreed/ocr.kosal.dev"
             target="_blank"
             rel="noopener noreferrer"
-            className="transition-colors hover:text-ink"
+            className="inline-flex min-h-11 items-center transition-colors hover:text-ink md:min-h-0"
           >
             ocr.kosal.dev
           </a>
           <button
             type="button"
             onClick={onOpenPrivacy}
-            className="underline-offset-2 transition-colors hover:text-ink hover:underline"
+            className="inline-flex min-h-11 items-center underline-offset-2 transition-colors hover:text-ink hover:underline md:min-h-0"
           >
             Privacy &amp; Licensing
           </button>

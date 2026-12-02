@@ -221,6 +221,56 @@ async function readJsonFromCacheOrNetwork<T>(
   return null;
 }
 
+async function readTextFromCacheOrNetwork(
+  url: string,
+  preferNetwork: boolean
+): Promise<string | null> {
+  if (!preferNetwork && typeof caches !== "undefined") {
+    try {
+      const cached = await caches.match(url);
+      if (cached && cached.ok) {
+        return await cached.text();
+      }
+    } catch {
+      // Fallback to network
+    }
+  }
+
+  if (typeof fetch === "function") {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (res.ok) {
+        return await res.text();
+      }
+    } catch {
+      // Fallback to cache if network fails
+    }
+  }
+
+  if (preferNetwork && typeof caches !== "undefined") {
+    try {
+      const cached = await caches.match(url);
+      if (cached && cached.ok) {
+        return await cached.text();
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
+  return null;
+}
+
+function discoverBundleChunkAssets(jsText: string): string[] {
+  const discovered = new Set<string>();
+  const chunkRe = /["'`]\/?(assets\/[A-Za-z0-9_.-]+\.(?:js|mjs|css))["'`]/g;
+  let match: RegExpExecArray | null;
+  while ((match = chunkRe.exec(jsText)) !== null) {
+    discovered.add(`/${match[1]}`);
+  }
+  return Array.from(discovered);
+}
+
 async function collectRequiredAssetList(preferNetwork: boolean): Promise<{
   appAndRuntimeUrls: string[];
   fontUrls: string[];
@@ -241,27 +291,33 @@ async function collectRequiredAssetList(preferNetwork: boolean): Promise<{
     ...CORE_RUNTIME_ASSETS,
   ]);
 
-  let htmlText: string | null = null;
-  if (!preferNetwork && typeof caches !== "undefined") {
-    const cachedHtml =
-      (await caches.match("/index.html")) || (await caches.match("/"));
-    if (cachedHtml && cachedHtml.ok) {
-      htmlText = await cachedHtml.text();
-    }
-  }
-  if (!htmlText && typeof fetch === "function") {
-    try {
-      const res = await fetch("/", { cache: "no-store" });
-      if (res.ok) {
-        htmlText = await res.text();
-      }
-    } catch {
-      // Ignore offline HTML fetch errors
-    }
-  }
+  const htmlText =
+    (await readTextFromCacheOrNetwork("/index.html", preferNetwork)) ??
+    (await readTextFromCacheOrNetwork("/", preferNetwork));
   if (htmlText) {
     for (const asset of discoverAppShellAssets(htmlText)) {
       appSet.add(asset);
+    }
+  }
+
+  // Recursively discover built worker and split JS/CSS chunks referenced by /assets/*.js
+  const scannedScripts = new Set<string>();
+  const pendingScripts = Array.from(appSet).filter(
+    (u) => u.startsWith("/assets/") && (u.endsWith(".js") || u.endsWith(".mjs"))
+  );
+  while (pendingScripts.length > 0) {
+    const scriptUrl = pendingScripts.shift()!;
+    if (scannedScripts.has(scriptUrl)) continue;
+    scannedScripts.add(scriptUrl);
+    const scriptText = await readTextFromCacheOrNetwork(scriptUrl, preferNetwork);
+    if (!scriptText) continue;
+    for (const chunkAsset of discoverBundleChunkAssets(scriptText)) {
+      if (!appSet.has(chunkAsset)) {
+        appSet.add(chunkAsset);
+        if (chunkAsset.endsWith(".js") || chunkAsset.endsWith(".mjs")) {
+          pendingScripts.push(chunkAsset);
+        }
+      }
     }
   }
 
@@ -400,9 +456,19 @@ export async function getOfflineStatus(): Promise<OfflineStatus> {
   };
 }
 
+function isOptionalRestrictedModelArtifact(
+  artifact: ModelArtifactManifestEntry
+): boolean {
+  return (
+    artifact.redistributable === false ||
+    artifact.url === "/models/rec_v6.onnx" ||
+    artifact.file === "rec_v6.onnx"
+  );
+}
+
 /**
  * Downloads app shell, runtime WASM/MJS, fonts, and model artifacts into
- * staging caches, SHA-256 verifies EVERY model artifact against manifest.json
+ * staging caches, SHA-256 verifies model artifacts against manifest.json
  * BEFORE atomically promoting to the active caches and removing stale caches.
  */
 export async function provisionOfflineBundle(
@@ -464,7 +530,9 @@ export async function provisionOfflineBundle(
   const tempModelCache = await caches.open(tempModelCacheName);
 
   const failedAppAssets: string[] = [];
-  const failedModelAssets: string[] = [];
+  const failedRequiredModelAssets: string[] = [];
+  const failedOptionalModelAssets: string[] = [];
+  const verifiedModelUrls: string[] = ["/models/manifest.json"];
   const verifiedSha256: Record<string, string> = {};
   const errorMessages: string[] = [];
 
@@ -510,10 +578,15 @@ export async function provisionOfflineBundle(
         total: totalAssets,
         currentAsset: artifact.url,
       });
+      const isOptional = isOptionalRestrictedModelArtifact(artifact);
       try {
         const res = await fetch(artifact.url, { cache: "no-store" });
         if (!res.ok) {
-          failedModelAssets.push(artifact.url);
+          if (isOptional && res.status === 404) {
+            failedOptionalModelAssets.push(artifact.url);
+          } else {
+            failedRequiredModelAssets.push(artifact.url);
+          }
           errorMessages.push(
             `${artifact.url} unavailable (HTTP ${res.status})`
           );
@@ -524,12 +597,13 @@ export async function provisionOfflineBundle(
             artifact.sha256
           );
           if (!valid) {
-            failedModelAssets.push(artifact.url);
+            failedRequiredModelAssets.push(artifact.url);
             errorMessages.push(
               `SHA-256 mismatch for ${artifact.file}: expected ${artifact.sha256}, got ${actualHex}`
             );
           } else {
             verifiedSha256[artifact.url] = actualHex;
+            verifiedModelUrls.push(artifact.url);
             await tempModelCache.put(
               artifact.url,
               new Response(buffer, {
@@ -543,7 +617,7 @@ export async function provisionOfflineBundle(
           }
         }
       } catch (err) {
-        failedModelAssets.push(artifact.url);
+        failedRequiredModelAssets.push(artifact.url);
         errorMessages.push(
           `${artifact.url} download failed: ${
             err instanceof Error ? err.message : String(err)
@@ -554,7 +628,8 @@ export async function provisionOfflineBundle(
     }
 
     // 3. Atomic swap: promote app cache if all app/runtime/font assets succeeded;
-    //    promote model cache ONLY if EVERY model artifact passed SHA-256 verification.
+    //    promote model cache if EVERY required redistributable model artifact passed
+    //    download and SHA-256 verification (optional rec_v6.onnx may 404 on public hosts).
     if (failedAppAssets.length === 0) {
       const activeAppCache = await caches.open(APP_CACHE_NAME);
       await copyCacheEntries(tempAppCache, activeAppCache, appAssetUrls);
@@ -562,14 +637,10 @@ export async function provisionOfflineBundle(
       await deleteStaleCaches(APP_CACHE_PREFIX, APP_CACHE_NAME);
     }
 
-    if (failedModelAssets.length === 0) {
+    if (failedRequiredModelAssets.length === 0) {
       const activeModelCache = await caches.open(MODEL_CACHE_NAME);
-      const modelUrls = [
-        "/models/manifest.json",
-        ...artifactEntries.map((a) => a.url),
-      ];
-      await copyCacheEntries(tempModelCache, activeModelCache, modelUrls);
-      await pruneUnusedEntries(activeModelCache, modelUrls);
+      await copyCacheEntries(tempModelCache, activeModelCache, verifiedModelUrls);
+      await pruneUnusedEntries(activeModelCache, verifiedModelUrls);
       await deleteStaleCaches(MODEL_CACHE_PREFIX, MODEL_CACHE_NAME);
     }
   } finally {
@@ -577,6 +648,10 @@ export async function provisionOfflineBundle(
     await caches.delete(tempModelCacheName).catch(() => false);
   }
 
+  const failedModelAssets = [
+    ...failedRequiredModelAssets,
+    ...failedOptionalModelAssets,
+  ];
   const status = await getOfflineStatus();
   const missingUnion = Array.from(
     new Set([

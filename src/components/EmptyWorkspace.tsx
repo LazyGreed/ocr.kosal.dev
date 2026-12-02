@@ -74,7 +74,7 @@ export function EmptyWorkspace({
                 role="radio"
                 aria-checked={mode === "document"}
                 onClick={() => onModeChange("document")}
-                className={`min-h-10 px-4 py-2 text-xs font-semibold transition-colors ${
+                className={`min-h-11 px-4 py-2 text-xs font-semibold transition-colors md:min-h-10 ${
                   mode === "document"
                     ? "bg-ink text-paper"
                     : "bg-transparent text-ink hover:bg-paper"
@@ -87,7 +87,7 @@ export function EmptyWorkspace({
                 role="radio"
                 aria-checked={mode === "line-only"}
                 onClick={() => onModeChange("line-only")}
-                className={`min-h-10 border-l border-rules px-4 py-2 text-xs font-semibold transition-colors ${
+                className={`min-h-11 border-l border-rules px-4 py-2 text-xs font-semibold transition-colors md:min-h-10 ${
                   mode === "line-only"
                     ? "bg-ink text-paper"
                     : "bg-transparent text-ink hover:bg-paper"
@@ -224,7 +224,7 @@ export function EmptyWorkspace({
             <button
               type="button"
               onClick={() => customRecInputRef.current?.click()}
-              className="min-h-9 border border-ink bg-ink px-3 py-1.5 font-mono text-xs text-paper hover:bg-cobalt-deep"
+              className="min-h-11 border border-ink bg-ink px-3 py-1.5 font-mono text-xs text-paper hover:bg-cobalt-deep md:min-h-9"
             >
               Load rec_v6.onnx
             </button>
@@ -252,7 +252,7 @@ export function EmptyWorkspace({
           <button
             type="button"
             onClick={onOpenOffline}
-            className="font-mono text-cobalt-deep underline-offset-2 hover:underline"
+            className="inline-flex min-h-11 items-center font-mono text-cobalt-deep underline-offset-2 hover:underline md:min-h-0"
           >
             {offlineStatus?.offlineReady
               ? "Offline bundle verified"
