@@ -1,0 +1,189 @@
+{
+  "generatedBy": "scripts/provision-assets.mjs",
+  "families": [
+    {
+      "package": "@fontsource/instrument-sans",
+      "family": "Instrument Sans",
+      "license": "/fonts/instrument-sans/LICENSE",
+      "faces": [
+        {
+          "subset": "latin",
+          "weight": 400,
+          "style": "italic",
+          "url": "/fonts/instrument-sans/instrument-sans-latin-400-italic.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 400,
+          "style": "normal",
+          "url": "/fonts/instrument-sans/instrument-sans-latin-400-normal.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 500,
+          "style": "italic",
+          "url": "/fonts/instrument-sans/instrument-sans-latin-500-italic.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 500,
+          "style": "normal",
+          "url": "/fonts/instrument-sans/instrument-sans-latin-500-normal.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 600,
+          "style": "italic",
+          "url": "/fonts/instrument-sans/instrument-sans-latin-600-italic.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 600,
+          "style": "normal",
+          "url": "/fonts/instrument-sans/instrument-sans-latin-600-normal.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 700,
+          "style": "italic",
+          "url": "/fonts/instrument-sans/instrument-sans-latin-700-italic.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 700,
+          "style": "normal",
+          "url": "/fonts/instrument-sans/instrument-sans-latin-700-normal.woff2"
+        }
+      ]
+    },
+    {
+      "package": "@fontsource/instrument-serif",
+      "family": "Instrument Serif",
+      "license": "/fonts/instrument-serif/LICENSE",
+      "faces": [
+        {
+          "subset": "latin",
+          "weight": 400,
+          "style": "italic",
+          "url": "/fonts/instrument-serif/instrument-serif-latin-400-italic.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 400,
+          "style": "normal",
+          "url": "/fonts/instrument-serif/instrument-serif-latin-400-normal.woff2"
+        }
+      ]
+    },
+    {
+      "package": "@fontsource/ibm-plex-mono",
+      "family": "IBM Plex Mono",
+      "license": "/fonts/ibm-plex-mono/LICENSE",
+      "faces": [
+        {
+          "subset": "latin",
+          "weight": 400,
+          "style": "italic",
+          "url": "/fonts/ibm-plex-mono/ibm-plex-mono-latin-400-italic.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 400,
+          "style": "normal",
+          "url": "/fonts/ibm-plex-mono/ibm-plex-mono-latin-400-normal.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 500,
+          "style": "italic",
+          "url": "/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-italic.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 500,
+          "style": "normal",
+          "url": "/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 600,
+          "style": "italic",
+          "url": "/fonts/ibm-plex-mono/ibm-plex-mono-latin-600-italic.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 600,
+          "style": "normal",
+          "url": "/fonts/ibm-plex-mono/ibm-plex-mono-latin-600-normal.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 700,
+          "style": "italic",
+          "url": "/fonts/ibm-plex-mono/ibm-plex-mono-latin-700-italic.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 700,
+          "style": "normal",
+          "url": "/fonts/ibm-plex-mono/ibm-plex-mono-latin-700-normal.woff2"
+        }
+      ]
+    },
+    {
+      "package": "@fontsource/noto-sans-khmer",
+      "family": "Noto Sans Khmer",
+      "license": "/fonts/noto-sans-khmer/LICENSE",
+      "faces": [
+        {
+          "subset": "khmer",
+          "weight": 400,
+          "style": "normal",
+          "url": "/fonts/noto-sans-khmer/noto-sans-khmer-khmer-400-normal.woff2"
+        },
+        {
+          "subset": "khmer",
+          "weight": 500,
+          "style": "normal",
+          "url": "/fonts/noto-sans-khmer/noto-sans-khmer-khmer-500-normal.woff2"
+        },
+        {
+          "subset": "khmer",
+          "weight": 600,
+          "style": "normal",
+          "url": "/fonts/noto-sans-khmer/noto-sans-khmer-khmer-600-normal.woff2"
+        },
+        {
+          "subset": "khmer",
+          "weight": 700,
+          "style": "normal",
+          "url": "/fonts/noto-sans-khmer/noto-sans-khmer-khmer-700-normal.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 400,
+          "style": "normal",
+          "url": "/fonts/noto-sans-khmer/noto-sans-khmer-latin-400-normal.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 500,
+          "style": "normal",
+          "url": "/fonts/noto-sans-khmer/noto-sans-khmer-latin-500-normal.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 600,
+          "style": "normal",
+          "url": "/fonts/noto-sans-khmer/noto-sans-khmer-latin-600-normal.woff2"
+        },
+        {
+          "subset": "latin",
+          "weight": 700,
+          "style": "normal",
+          "url": "/fonts/noto-sans-khmer/noto-sans-khmer-latin-700-normal.woff2"
+        }
+      ]
+    }
+  ]
+}

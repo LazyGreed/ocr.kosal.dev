@@ -1,0 +1,2 @@
+# Static SPA root; Cloudflare Pages serves existing static assets directly
+# and returns 404 for missing paths (preventing HTML fallbacks on missing .onnx/.wasm).

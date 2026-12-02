@@ -1,0 +1,139 @@
+{
+  "vocab_path": "vocab_v3.json",
+  "epoch": 8,
+  "step": 271528,
+  "best_val_acc": 75.43434130394664,
+  "best_val_exact_match": 75.43434130394664,
+  "best_val_cer": 1.9413705053681047,
+  "config": {
+    "CONFIG_SCHEMA_VERSION": 2,
+    "MODEL_VERSION": 6,
+    "IN_CHANNELS": 1,
+    "V5_VARIANT": "small",
+    "V5_SKIP_POST_ENCODER": false,
+    "downsample_stride": 4,
+    "USE_NRTR_HEAD": false,
+    "NRTR_DIM": 384,
+    "NRTR_LAYERS": 2,
+    "NRTR_WEIGHT": 1.0,
+    "NRTR_LABEL_SMOOTHING": 0.1,
+    "IMG_H": 64,
+    "IMG_W": 1280,
+    "ENC_DIM": 128,
+    "ENC_LAYERS": 4,
+    "ENC_HEADS": 8,
+    "ENC_FF": 1024,
+    "DROPOUT": 0.1,
+    "NORM_MEAN": [
+      0.5
+    ],
+    "NORM_STD": [
+      0.5
+    ],
+    "LOSS_MODE": "ctc",
+    "USE_FP16": true,
+    "USE_DECODER": false,
+    "DEC_DIM": 256,
+    "DEC_LAYERS": 3,
+    "DEC_HEADS": 8,
+    "DEC_FF": 1024,
+    "USE_HEIGHT_POOL_ATTN": true,
+    "HEIGHT_POOL_ATTN_MAX_H": 16,
+    "V4_USE_REPARAM": false,
+    "V4_USE_LAB": false,
+    "V4_LR_MULT_LIST": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "V4_SCALE": 1.0,
+    "V4_USE_SVTR_NECK": false,
+    "V4_SVTR_DIMS": 120,
+    "V4_SVTR_HIDDEN_DIMS": 120,
+    "V4_SVTR_DEPTH": 2,
+    "V4_SVTR_HEADS": 8,
+    "V4_DECODER_ATTENDS_BACKBONE": false,
+    "V4_DECODER_USE_POS": false,
+    "V4_DECODER_POS_MAX_LEN": 80,
+    "DEC_LABEL_SMOOTHING": 0.0,
+    "V2_DEPTHS": [
+      3,
+      6,
+      3
+    ],
+    "V2_DIMS": [
+      64,
+      128,
+      256
+    ],
+    "V2_NUM_HEADS": [
+      2,
+      4,
+      8
+    ],
+    "V2_SUB_K": [
+      [
+        2,
+        1
+      ],
+      [
+        2,
+        1
+      ]
+    ],
+    "V2_MLP_RATIO": 4.0,
+    "V2_USE_POS_EMBED": false,
+    "V2_DROP_PATH": 0.1,
+    "V2_WINDOWED_ATTN": false,
+    "V2_WINDOW_SIZE": [
+      6,
+      32
+    ],
+    "V2_SHIFT_SIZE": [
+      0,
+      16
+    ],
+    "V3_DEPTHS": [
+      3,
+      6,
+      3
+    ],
+    "V3_DIMS": [
+      64,
+      128,
+      256
+    ],
+    "V3_DROP_PATH": 0.1,
+    "V3_USE_POS_EMBED": true,
+    "V3_WINDOWED_ATTN": false,
+    "V3_WINDOW_SIZE": [
+      6,
+      32
+    ],
+    "V3_SHIFT_SIZE": [
+      0,
+      16
+    ]
+  },
+  "run_id": "run-20261122-045359-ae150ecf",
+  "_bundle": {
+    "schema_version": 1,
+    "id": "47d9f6be8e474c50886048056cf06777",
+    "run_id": "run-20261122-045359-ae150ecf",
+    "optimizer_available": false
+  },
+  "weight_space_edit": {
+    "id": "C4b+FTZ",
+    "base_model_sha256": "21f3a82107eed00fdcf972ced41ca14d43c1cd338441dfe4f891f56a4ce1cc20",
+    "dead_se_neurons_zeroed": 384,
+    "ctc_rows_masked": [
+      201
+    ],
+    "subnormals_flushed_total": 206094,
+    "exact_zero_count": 218153,
+    "subnormal_f32_count": 0
+  }
+}

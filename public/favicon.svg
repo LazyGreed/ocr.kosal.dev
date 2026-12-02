@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>OCR. | kosal.dev</title>
+  <rect width="64" height="64" rx="10" fill="#F7F7F2" />
+  <path
+    d="M19 15v34M19 32L43 15M19 32l24 17"
+    fill="none"
+    stroke="#17191B"
+    stroke-width="6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="19" cy="32" r="5.5" fill="#485BFF" />
+  <circle cx="43" cy="15" r="5.5" fill="#485BFF" />
+  <circle cx="43" cy="49" r="5.5" fill="#485BFF" />
+</svg>

@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "bundle_version": "2026.12.02-v6",
+  "generated_at": "2026-12-02T05:06:42.785230+00:00",
+  "source_checkpoint": "/home/k/OCR/fintech-ocr/models/rec/v6/model.safetensors",
+  "licensing": {
+    "detector": {
+      "license": "Apache-2.0",
+      "redistributable": true,
+      "notice": "DBNet line detector from kiri-ocr (Apache-2.0)."
+    },
+    "rec_v6": {
+      "license": "local-only",
+      "redistributable": false,
+      "notice": "Local-only unverified redistribution. Excluded via .gitignore and scripts/check-no-restricted-weights.mjs."
+    }
+  },
+  "export": {
+    "precision": "fp32",
+    "opset": 18,
+    "dynamic_width": true,
+    "dynamic_batch": false,
+    "constant_folding": true,
+    "notes": [],
+    "upstream_verification": {
+      "status": "passed",
+      "message": "ONNX Runtime verification passed (max_abs_diff=2.47955e-05)",
+      "rtol": 0.001,
+      "atol": 0.0001,
+      "ort_device": "cpu"
+    },
+    "multi_width_parity": {
+      "256": {
+        "input_shape": [
+          1,
+          1,
+          64,
+          256
+        ],
+        "output_shape": [
+          1,
+          64,
+          511
+        ],
+        "max_abs_diff": 1.1444091796875e-05,
+        "rtol": 0.001,
+        "atol": 0.0001,
+        "passed": true
+      },
+      "640": {
+        "input_shape": [
+          1,
+          1,
+          64,
+          640
+        ],
+        "output_shape": [
+          1,
+          160,
+          511
+        ],
+        "max_abs_diff": 2.86102294921875e-05,
+        "rtol": 0.001,
+        "atol": 0.0001,
+        "passed": true
+      },
+      "1280": {
+        "input_shape": [
+          1,
+          1,
+          64,
+          1280
+        ],
+        "output_shape": [
+          1,
+          320,
+          511
+        ],
+        "max_abs_diff": 2.86102294921875e-05,
+        "rtol": 0.001,
+        "atol": 0.0001,
+        "passed": true
+      }
+    }
+  },
+  "contracts": {
+    "detector": {
+      "inputs": [
+        {
+          "name": "x",
+          "shape": [
+            "p2o.DynamicDimension.0",
+            "3",
+            "p2o.DynamicDimension.1",
+            "p2o.DynamicDimension.2"
+          ],
+          "type": "tensor(float)"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "sigmoid_0.tmp_0",
+          "shape": [
+            "p2o.DynamicDimension.3",
+            "1",
+            "p2o.DynamicDimension.4",
+            "p2o.DynamicDimension.5"
+          ],
+          "type": "tensor(float)"
+        }
+      ],
+      "max_side_len": 960,
+      "min_size": 3,
+      "det_db_thresh": 0.3,
+      "det_db_box_thresh": 0.5,
+      "det_db_unclip_ratio": 3.0,
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "channel_order": "RGB"
+    },
+    "recognizer": {
+      "inputs": [
+        {
+          "name": "images",
+          "shape": [
+            "1",
+            "1",
+            "64",
+            "width"
+          ],
+          "type": "tensor(float)"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "logits",
+          "shape": [
+            "1",
+            "(width//4)",
+            "511"
+          ],
+          "type": "tensor(float)"
+        }
+      ],
+      "model_version": 6,
+      "in_channels": 1,
+      "img_h": 64,
+      "img_w": 1280,
+      "downsample_stride": 4,
+      "norm_mean": [
+        0.5
+      ],
+      "norm_std": [
+        0.5
+      ],
+      "vocab_size": 509,
+      "ctc_classes": 511,
+      "ctc_offset": 2,
+      "blank_id": 0,
+      "pad_id": 1
+    }
+  },
+  "artifacts": {
+    "detector": {
+      "file": "detector.onnx",
+      "url": "/models/detector.onnx",
+      "bytes": 2434538,
+      "sha256": "69d10a2f151e0561e7e6c948ff0207a5fb84789fa6a4591d1d08138e3d82f1f9",
+      "redistributable": true,
+      "license": "Apache-2.0"
+    },
+    "rec_v6": {
+      "file": "rec_v6.onnx",
+      "url": "/models/rec_v6.onnx",
+      "bytes": 4648470,
+      "sha256": "284da32e50b923b18286efe2c72cee6b6423a99e793a005fa7f4896179edb9a6",
+      "redistributable": false,
+      "license": "local-only-unverified-redistribution"
+    },
+    "vocab_v3": {
+      "file": "vocab_v3.json",
+      "url": "/models/vocab_v3.json",
+      "bytes": 6620,
+      "sha256": "034420de3d76301836cab8ade26c87d11c15104ac5df8861a8c4428a9279a93e",
+      "redistributable": true,
+      "license": "project-vocab"
+    },
+    "rec_v6_meta": {
+      "file": "rec_v6_meta.json",
+      "url": "/models/rec_v6_meta.json",
+      "bytes": 2676,
+      "sha256": "e23eea3c59840489fd7a537a07da3c0e3082423a37de0ac9d54b90a0c4836c23",
+      "redistributable": true,
+      "license": "project-metadata"
+    }
+  }
+}
